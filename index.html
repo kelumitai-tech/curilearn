@@ -579,15 +579,15 @@
 
     <!-- ==================== MODAL: AI LESSON GENERATOR ==================== -->
     <div id="modal-ai" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto custom-scrollbar">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xl shadow">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                     </div>
                     <div>
-                        <h3 class="font-extrabold text-lg text-slate-800">AI Full Lesson Generator</h3>
-                        <p class="text-xs text-slate-500">Creates Content, Quizzes, Word Clouds & Discussions</p>
+                        <h3 class="font-extrabold text-lg text-slate-800">AI Full Presentation Generator</h3>
+                        <p class="text-xs text-slate-500">ඕනෑම මාතෘකාවක් යටතේ සම්පූර්ණ Interactive Presentation එකක් සාදන්න</p>
                     </div>
                 </div>
                 <button onclick="closeModal('modal-ai')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -595,33 +595,57 @@
 
             <div class="space-y-4">
                 <div>
-                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">පාඩමේ මාතෘකාව හෝ විෂය කරුණු (Topic / Learning Objective)</label>
-                    <textarea id="ai-topic-input" rows="2" placeholder="උදා: ප්‍රභාසංශ්ලේෂණය (Photosynthesis), ශ්‍රී ලංකාවේ වාරි කර්මාන්තය, Python Loops..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">1. පාඩමේ මාතෘකාව (Any Topic)</label>
+                    <input type="text" id="ai-topic-input" placeholder="උදා: ප්‍රභාසංශ්ලේෂණය, ශ්‍රී ලංකාවේ වාරි කර්මාන්තය, Artificial Intelligence, World War II..." class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold focus:border-purple-500 outline-none">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">2. විශේෂ කරුණු / අනුමාතෘකා (Optional Key Points / Subtopics)</label>
+                    <textarea id="ai-subtopics-input" rows="2" placeholder="උදා: හැඳින්වීම, වැදගත්කම, උදාහරණ සහ ප්‍රශ්න ඇතුළත් කරන්න..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:border-purple-500 outline-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">ශ්‍රේණිය (Grade Level)</label>
-                        <select id="ai-grade-input" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
-                            <option value="Primary (Grade 1-5)">Primary (1-5 ශ්‍රේණි)</option>
-                            <option value="Middle (Grade 6-9)" selected>Middle (6-9 ශ්‍රේණි)</option>
-                            <option value="O/L (Grade 10-11)">O/L (10-11 ශ්‍රේණි)</option>
-                            <option value="A/L (Grade 12-13)">A/L (12-13 ශ්‍රේණි)</option>
+                        <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">ශ්‍රේණිය (Level)</label>
+                        <select id="ai-grade-input" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                            <option value="Primary (Grade 1-5)">Primary (1-5)</option>
+                            <option value="Middle (Grade 6-9)" selected>Middle (6-9)</option>
+                            <option value="O/L (Grade 10-11)">O/L (10-11)</option>
+                            <option value="A/L (Grade 12-13)">A/L (12-13)</option>
+                            <option value="University / Professional">University / Pro</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">භාෂාව (Language)</label>
-                        <select id="ai-lang-input" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                        <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">භාෂාව (Lang)</label>
+                        <select id="ai-lang-input" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
                             <option value="si">සිංහල (Sinhala)</option>
                             <option value="en">English</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Slides ගණන</label>
+                        <select id="ai-slide-count" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                            <option value="5" selected>5 Slides</option>
+                            <option value="7">7 Slides</option>
+                            <option value="10">10 Slides</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-purple-50/70 p-3.5 rounded-2xl border border-purple-100 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[11px] font-extrabold text-purple-800 uppercase"><i class="fa-solid fa-key mr-1"></i>Gemini API Key (Real AI Content සඳහා)</label>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-[10px] font-bold text-indigo-600 hover:underline">Get Free API Key ↗</a>
+                    </div>
+                    <input type="password" id="ai-modal-gemini-key" placeholder="AIzaSy... (API Key ඇතුළත් කළ විට ඕනෑම මාතෘකාවකට සැබෑ AI කරුණු සාදයි)" class="w-full p-2.5 bg-white border border-purple-200 rounded-xl text-xs font-mono outline-none">
+                    <p class="text-[10px] text-slate-500">API Key නොමැති වුවද Smart Wikipedia + Structured Engine මගින් ස්වයංක්‍රීයව Slides නිර්මාණය වේ.</p>
                 </div>
             </div>
 
             <div class="flex justify-end gap-3 pt-2">
                 <button onclick="closeModal('modal-ai')" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
                 <button onclick="generateAILesson()" id="btn-generate-ai" class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl text-xs font-extrabold shadow-md hover:shadow-lg flex items-center gap-2">
-                    <i class="fa-solid fa-bolt"></i> Generate 5-Slide Lesson
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Presentation
                 </button>
             </div>
         </div>
@@ -1246,32 +1270,64 @@ function doGet(e) {
 
         // ==================== AI FULL LESSON GENERATOR ====================
         function openAIGeneratorModal() {
+            document.getElementById('ai-modal-gemini-key').value = state.geminiKey || '';
             document.getElementById('modal-ai').classList.remove('hidden');
+        }
+
+        async function fetchWikiSummaryForTopic(topic, lang) {
+            try {
+                const wikiLang = lang === 'si' ? 'si' : 'en';
+                const searchRes = await fetch(`https://${wikiLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&format=json&origin=*`);
+                const searchData = await searchRes.json();
+                if (searchData?.query?.search?.length > 0) {
+                    const pageTitle = searchData.query.search[0].title;
+                    const sumRes = await fetch(`https://${wikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`);
+                    const sumData = await sumRes.json();
+                    if (sumData && sumData.extract) {
+                        return {
+                            extract: sumData.extract,
+                            image: sumData.thumbnail ? sumData.thumbnail.source : ''
+                        };
+                    }
+                }
+            } catch (e) {}
+            return null;
         }
 
         async function generateAILesson() {
             const topic = document.getElementById('ai-topic-input').value.trim();
+            const subtopics = document.getElementById('ai-subtopics-input').value.trim();
             const grade = document.getElementById('ai-grade-input').value;
             const lang = document.getElementById('ai-lang-input').value;
+            const slideCount = Number(document.getElementById('ai-slide-count').value || 5);
+            const modalKey = document.getElementById('ai-modal-gemini-key').value.trim();
+
+            if (modalKey) {
+                state.geminiKey = modalKey;
+                localStorage.setItem('curilearn_gemini_key', modalKey);
+                document.getElementById('settings-gemini-key').value = modalKey;
+            }
 
             if (!topic) return showToast('කරුණාකර මාතෘකාවක් ඇතුළත් කරන්න!');
 
             const btn = document.getElementById('btn-generate-ai');
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI Creating Lesson...';
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI Creating Presentation...';
             btn.disabled = true;
 
             try {
                 if (state.geminiKey) {
-                    const prompt = `Create a 5-slide interactive Curipod-style classroom lesson on "${topic}" for ${grade} students in ${lang === 'si' ? 'Sinhala' : 'English'}.
-                    Return ONLY a valid JSON array of 5 objects with keys:
-                    - "type": one of ["content", "wordcloud", "quiz", "brainstorm", "open"]
-                    - "theme": one of ["purple", "blue", "light", "emerald", "dark"]
-                    - "timer": integer (0 for content, 30 or 45 for interactive)
-                    - "title": string
-                    - "body": string
-                    - "options": array of strings (4 options for quiz, 2 categories for brainstorm, empty [] for others)
-                    - "correctAnswer": string (must match one of options if type is quiz, else "")
-                    No markdown code fences, pure JSON array only.`;
+                    const prompt = `You are an expert instructional designer creating an interactive Curipod-style classroom presentation on "${topic}"${subtopics ? ` focusing on: ${subtopics}` : ''} for ${grade} level students in ${lang === 'si' ? 'Sinhala (සිංහල)' : 'English'}.
+                    Generate exactly ${slideCount} engaging, educational, and factually accurate slides.
+                    Mix slide types naturally across the deck: start with an engaging "content" title/intro slide, include informative "content" slides explaining key concepts clearly, and interleave interactive activities ("wordcloud", "quiz", "brainstorm", "open").
+                    Return ONLY a valid JSON array of ${slideCount} objects with these exact keys:
+                    - "type": one of ["content", "wordcloud", "quiz", "brainstorm", "open", "poll"]
+                    - "theme": one of ["purple", "blue", "light", "emerald", "amber", "rose", "dark"]
+                    - "timer": integer (0 for "content", 30 or 45 for interactive slides)
+                    - "title": string (clear, engaging heading or question)
+                    - "body": string (for "content" slides: 2-3 informative sentences or bullet points separated by newlines; for interactive slides: clear instructions for students)
+                    - "options": array of strings (4 realistic choices if type is "quiz" or "poll", 2-3 categories if type is "brainstorm", empty [] otherwise)
+                    - "correctAnswer": string (must match one exact string from "options" if type is "quiz", otherwise "")
+                    Output ONLY raw JSON array without any markdown formatting or backticks.`;
 
                     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiKey}`, {
                         method: 'POST',
@@ -1279,30 +1335,72 @@ function doGet(e) {
                         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
                     });
                     const data = await res.json();
+                    if (data.error) throw new Error(data.error.message);
                     let raw = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
                     const slides = JSON.parse(raw);
                     state.title = topic;
-                    state.slides = slides.map((s, i) => ({ ...s, id: Date.now() + i, imageUrl: '' }));
+                    state.slides = slides.map((s, i) => ({
+                        ...s,
+                        id: Date.now() + i,
+                        imageUrl: '',
+                        options: Array.isArray(s.options) ? s.options : [],
+                        correctAnswer: s.correctAnswer || ''
+                    }));
                 } else {
-                    await new Promise(r => setTimeout(r, 600));
+                    // Smart Wikipedia + Structured Template Engine (Works without API Key for ANY topic!)
+                    const wiki = await fetchWikiSummaryForTopic(topic, lang);
+                    const sentences = wiki?.extract ? wiki.extract.split('. ').filter(s => s.trim().length > 15) : [];
+                    const mainSummary = sentences.length > 0
+                        ? sentences.slice(0, 2).join('. ') + '.'
+                        : (lang === 'si'
+                            ? `${topic} යනු ${grade} විෂය නිර්දේශයේ ඉතා වැදගත් මාතෘකාවකි. මෙහි මූලික සංකල්ප සහ ප්‍රායෝගික යෙදීම් පිළිබඳව අපි අද සාකච්ඡා කරමු.`
+                            : `${topic} is a key subject area for ${grade} learners. Today we will explore its core principles and real-world applications.`);
+                    const deepSummary = sentences.length > 2
+                        ? sentences.slice(2, 4).join('. ') + '.'
+                        : (subtopics || (lang === 'si'
+                            ? `${topic} හි ප්‍රධාන ලක්ෂණ, ක්‍රියාකාරීත්වය සහ එදිනෙදා ජීවිතයට ඇති බලපෑම හඳුනා ගැනීම ඉතා වැදගත් වේ.`
+                            : `Understanding the structure, key mechanisms, and impact of ${topic} helps build strong foundational knowledge.`));
+
                     state.title = topic;
+                    let baseSlides = [];
+
                     if (lang === 'si') {
-                        state.slides = [
-                            { id: 1, type: 'content', theme: 'purple', timer: 0, title: `${topic} - හැඳින්වීම`, body: `${grade} සිසුන් සඳහා ${topic} පිළිබඳ මූලික සංකල්ප සහ ප්‍රායෝගික වැදගත්කම අද අපි ඉගෙන ගනිමු.`, imageUrl: '', options: [], correctAnswer: '' },
-                            { id: 2, type: 'wordcloud', theme: 'blue', timer: 30, title: `${topic} ගැන ඔබ දන්නා ප්‍රධාන වචන මොනවාද?`, body: 'ඔබට මතක් වන වචන 1-2ක් ඇතුළත් කරන්න:', imageUrl: '', options: [], correctAnswer: '' },
-                            { id: 3, type: 'quiz', theme: 'light', timer: 30, title: `${topic} පිළිබඳ දැනුම පරීක්ෂාව`, body: 'නිවැරදි පිළිතුර තෝරා ලකුණු 200ක් දිනාගන්න:', imageUrl: '', options: ['මූලික සිද්ධාන්තය නිවැරදිය', 'ප්‍රායෝගික භාවිතයක් නැත', 'විද්‍යාත්මක පදනමක් නැත', 'ඉහත කිසිවක් නොවේ'], correctAnswer: 'මූලික සිද්ධාන්තය නිවැරදිය' },
-                            { id: 4, type: 'brainstorm', theme: 'emerald', timer: 45, title: `${topic} - වාසි සහ අභියෝග`, body: 'පහත තීරු දෙකට ඔබේ අදහස් එක් කරන්න:', imageUrl: '', options: ['ප්‍රධාන වාසි (Advantages)', 'අභියෝග (Challenges)'], correctAnswer: '' },
-                            { id: 5, type: 'open', theme: 'dark', timer: 45, title: `${topic} පිළිබඳ ඔබේ සාරාංශ අදහස ලියන්න`, body: 'AI Tutor මගින් ඔබේ පිළිතුරට ක්ෂණික ඇගයීමක් ලැබෙනු ඇත:', imageUrl: '', options: [], correctAnswer: '' }
+                        baseSlides = [
+                            { type: 'content', theme: 'purple', timer: 0, title: `${topic} 🚀`, body: `${grade} සිසුන් සඳහා සැකසූ සජීවී අන්තර්ක්‍රියාකාරී පාඩම.
+${subtopics ? 'අනුමාතෘකා: ' + subtopics : ''}`, imageUrl: wiki?.image || '', options: [], correctAnswer: '' },
+                            { type: 'wordcloud', theme: 'blue', timer: 30, title: `${topic} ගැන ඔබ දන්නා ප්‍රධාන වචන මොනවාද?`, body: 'ඔබට මතක් වන වචන 1-2ක් ඇතුළත් කරන්න:', imageUrl: '', options: [], correctAnswer: '' },
+                            { type: 'content', theme: 'light', timer: 0, title: `${topic} යනු කුමක්ද? (හැඳින්වීම)`, body: mainSummary, imageUrl: wiki?.image || '', options: [], correctAnswer: '' },
+                            { type: 'quiz', theme: 'amber', timer: 30, title: `${topic} පිළිබඳ දැනුම පරීක්ෂාව`, body: 'නිවැරදි පිළිතුර තෝරා ලකුණු 200ක් දිනාගන්න:', imageUrl: '', options: [`${topic} පිළිබඳ මූලික සංකල්පය නිවැරදිය`, 'ප්‍රායෝගික භාවිතයක් නොමැත', 'විද්‍යාත්මක පදනමක් නැත', 'ඉහත කිසිවක් නොවේ'], correctAnswer: `${topic} පිළිබඳ මූලික සංකල්පය නිවැරදිය` },
+                            { type: 'content', theme: 'emerald', timer: 0, title: `${topic} - වැදගත් කරුණු සහ විස්තර`, body: deepSummary, imageUrl: '', options: [], correctAnswer: '' },
+                            { type: 'brainstorm', theme: 'rose', timer: 45, title: `${topic} - වාසි සහ අභියෝග`, body: 'පහත තීරු දෙකට ඔබේ අදහස් එක් කරන්න:', imageUrl: '', options: ['ප්‍රධාන වාසි (Benefits)', 'අභියෝග (Challenges)'], correctAnswer: '' },
+                            { type: 'open', theme: 'dark', timer: 45, title: `${topic} පිළිබඳ ඔබේ සාරාංශ අදහස ලියන්න`, body: 'AI Tutor මගින් ඔබේ පිළිතුරට ක්ෂණික ඇගයීමක් ලැබෙනු ඇත:', imageUrl: '', options: [], correctAnswer: '' }
                         ];
                     } else {
-                        state.slides = [
-                            { id: 1, type: 'content', theme: 'purple', timer: 0, title: `Exploring ${topic}`, body: `Interactive lesson designed for ${grade} learners.`, imageUrl: '', options: [], correctAnswer: '' },
-                            { id: 2, type: 'wordcloud', theme: 'blue', timer: 30, title: `Key words related to ${topic}?`, body: 'Type 1-2 words:', imageUrl: '', options: [], correctAnswer: '' },
-                            { id: 3, type: 'quiz', theme: 'light', timer: 30, title: `Quick Knowledge Check: ${topic}`, body: 'Select the correct answer for 200 pts!', imageUrl: '', options: ['Core Concept A', 'Misconception B', 'Unrelated C', 'None of the above'], correctAnswer: 'Core Concept A' },
-                            { id: 4, type: 'brainstorm', theme: 'emerald', timer: 45, title: `Categorize Ideas on ${topic}`, body: 'Post your thoughts under each column:', imageUrl: '', options: ['Benefits', 'Limitations'], correctAnswer: '' },
-                            { id: 5, type: 'open', theme: 'dark', timer: 45, title: `Exit Ticket: Explain ${topic} in your own words`, body: 'Receive instant AI feedback upon submission:', imageUrl: '', options: [], correctAnswer: '' }
+                        baseSlides = [
+                            { type: 'content', theme: 'purple', timer: 0, title: `Exploring ${topic} 🚀`, body: `Interactive lesson designed for ${grade} learners.
+${subtopics ? 'Focus: ' + subtopics : ''}`, imageUrl: wiki?.image || '', options: [], correctAnswer: '' },
+                            { type: 'wordcloud', theme: 'blue', timer: 30, title: `What words come to mind about "${topic}"?`, body: 'Submit 1-2 keywords:', imageUrl: '', options: [], correctAnswer: '' },
+                            { type: 'content', theme: 'light', timer: 0, title: `Overview of ${topic}`, body: mainSummary, imageUrl: wiki?.image || '', options: [], correctAnswer: '' },
+                            { type: 'quiz', theme: 'amber', timer: 30, title: `Knowledge Check: ${topic}`, body: 'Select the correct answer for 200 pts!', imageUrl: '', options: [`Core principle of ${topic}`, 'Unrelated hypothesis', 'Outdated concept', 'None of the above'], correctAnswer: `Core principle of ${topic}` },
+                            { type: 'content', theme: 'emerald', timer: 0, title: `Key Concepts & Applications`, body: deepSummary, imageUrl: '', options: [], correctAnswer: '' },
+                            { type: 'brainstorm', theme: 'rose', timer: 45, title: `Analyze ${topic}: Pros & Cons`, body: 'Post your ideas under each category:', imageUrl: '', options: ['Advantages', 'Challenges'], correctAnswer: '' },
+                            { type: 'open', theme: 'dark', timer: 45, title: `Exit Ticket: Summarize ${topic} in your own words`, body: 'Receive instant feedback upon submission:', imageUrl: '', options: [], correctAnswer: '' }
                         ];
                     }
+
+                    // Select exact requested slide count
+                    let selected = baseSlides.slice(0, slideCount);
+                    while (selected.length < slideCount) {
+                        selected.push({
+                            type: 'poll', theme: 'blue', timer: 30,
+                            title: lang === 'si' ? `${topic} පාඩම ඔබට කෙසේ දැනේද?` : `How confident do you feel about ${topic}?`,
+                            body: lang === 'si' ? 'ඔබේ අදහස තෝරන්න:' : 'Select one option:',
+                            imageUrl: '',
+                            options: lang === 'si' ? ['ඉතා හොඳින් වැටහුණා 🌟', 'තව උදාහරණ අවශ්‍යයි 👍', 'නැවත පැහැදිලි කරන්න ❓'] : ['Completely clear 🌟', 'Need more examples 👍', 'Review again ❓'],
+                            correctAnswer: ''
+                        });
+                    }
+                    state.slides = selected.map((s, i) => ({ ...s, id: Date.now() + i }));
                 }
 
                 regeneratePin();
@@ -1312,12 +1410,12 @@ function doGet(e) {
                 saveLocalState();
                 loadSlideIntoEditor(0);
                 closeModal('modal-ai');
-                showToast('AI 5-Slide Interactive Lesson නිර්මාණය විය! ✨');
+                showToast(`"${topic}" සඳහා Slides ${state.slides.length} ක Presentation එක නිර්මාණය විය! ✨`);
             } catch (e) {
                 console.error(e);
-                showToast('AI Error: Check Gemini API Key in Settings.');
+                showToast('AI Error: ' + (e.message || 'Check Gemini API Key and try again.'));
             } finally {
-                btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Generate 5-Slide Lesson';
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Presentation';
                 btn.disabled = false;
             }
         }
