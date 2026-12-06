@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CuriLearn Live - Cloud Classroom & Real-Time Student Sync</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .slide-canvas {
+            aspect-ratio: 16 / 9;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+        .theme-purple { background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); color: white; }
+        .theme-blue { background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%); color: white; }
+        .theme-emerald { background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; }
+        .theme-amber { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: white; }
+        .theme-rose { background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%); color: white; }
+        .theme-dark { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); color: white; }
+        
+        .word-cloud-tag {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-block;
+            animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.4) rotate(-5deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-180px) scale(1.6); opacity: 0; }
+        }
+        .floating-reaction {
+            position: fixed;
+            bottom: 80px;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 999;
+            animation: floatUp 2.2s ease-out forwards;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <nav id="main-navbar" class="bg-white border-b border-slate-200 px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white font-bold text-xl shadow-md">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <h1 class="font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">CuriLearn</h1>
+                    <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-emerald-600 text-white rounded-md uppercase tracking-wider">CLOUD LIVE</span>
+                </div>
+                <p class="text-[11px] text-slate-500 font-medium -mt-0.5">GitHub Pages + Google Sheets Real-Time Sync</p>
+            </div>
+        </div>
+
+        <!-- Mode Switcher Tabs (Hidden automatically for direct Student Join Link) -->
+        <div id="mode-tabs-container" class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner">
+            <button onclick="switchMode('teacher')" id="tab-teacher" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigo-600 shadow-sm">
+                <i class="fa-solid fa-chalkboard-user mr-1.5"></i>Studio
+            </button>
+            <button onclick="switchMode('present')" id="tab-present" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+                <i class="fa-solid fa-tv mr-1.5"></i>Live Present
+            </button>
+            <button onclick="switchMode('student')" id="tab-student" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+                <i class="fa-solid fa-mobile-screen-button mr-1.5"></i>Student App
+            </button>
+            <button onclick="switchMode('analytics')" id="tab-analytics" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+                <i class="fa-solid fa-chart-pie mr-1.5"></i>Analytics
+            </button>
+        </div>
+
+        <!-- Right Controls: Share Student Link, Load Lesson & DB Setup -->
+        <div id="teacher-nav-actions" class="flex items-center gap-2">
+            <button onclick="openShareModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-all" title="Share Direct Join Link with Online Students">
+                <i class="fa-solid fa-share-nodes"></i> <span>Share Join Link</span>
+            </button>
+            <button onclick="openLoadLessonModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors" title="Load Saved Lesson from Google Sheets">
+                <i class="fa-solid fa-folder-open text-indigo-600"></i> <span class="hidden md:inline">Load</span>
+            </button>
+            <div id="sync-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span>Setup Required</span>
+            </div>
+            <button onclick="openSettingsModal()" class="p-2 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl border border-slate-200 transition-colors" title="Google Sheets & AI API Settings">
+                <i class="fa-solid fa-gear text-base"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== 1. TEACHER STUDIO VIEW ==================== -->
+    <main id="view-teacher" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <!-- Left Sidebar: Slides & AI Generator -->
+        <aside class="w-full lg:w-80 bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-61px)]">
+            <div class="p-3.5 border-b border-slate-100 space-y-2.5">
+                <button onclick="openAIGeneratorModal()" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:opacity-95 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Full Lesson Generator
+                </button>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="addNewSlide('content')" class="py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-file-lines"></i> Slide
+                    </button>
+                    <button onclick="addNewSlide('quiz')" class="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-trophy"></i> Quiz
+                    </button>
+                    <button onclick="addNewSlide('wordcloud')" class="py-1.5 px-2 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-cloud"></i> Cloud
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lesson Meta & Cloud Save -->
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 space-y-2">
+                <div>
+                    <label class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lesson Title</label>
+                    <input type="text" id="lesson-title-input" onchange="updateLessonTitle(this.value)" class="w-full bg-transparent font-extrabold text-slate-800 text-sm focus:outline-none focus:border-b-2 focus:border-indigo-500 py-0.5">
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/80">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-slate-500 font-semibold">PIN:</span>
+                        <span id="display-pin" class="text-indigo-600 font-mono font-extrabold text-sm bg-indigo-50 px-2 py-0.5 rounded">482910</span>
+                        <button onclick="regeneratePin()" class="text-slate-400 hover:text-indigo-600 text-xs" title="New PIN"><i class="fa-solid fa-arrows-rotate"></i></button>
+                    </div>
+                    <button onclick="saveLessonToSheets()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 shadow-sm transition-all">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Save to Sheet
+                    </button>
+                </div>
+            </div>
+
+            <!-- Slides Thumbnails -->
+            <div id="slides-list" class="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
+                <!-- Dynamically populated -->
+            </div>
+        </aside>
+
+        <!-- Center: Slide Canvas & Rich Editor -->
+        <section class="flex-1 bg-slate-100 p-4 lg:p-8 flex flex-col items-center overflow-y-auto custom-scrollbar">
+            <div class="w-full max-w-4xl space-y-5">
+                <!-- Live Preview Canvas -->
+                <div id="editor-canvas" class="slide-canvas rounded-2xl p-6 lg:p-10 flex flex-col justify-between relative overflow-hidden transition-all duration-300">
+                    <!-- Dynamic Slide Preview -->
+                </div>
+
+                <!-- Slide Properties Editor -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Activity Type (ක්‍රියාකාරකම)</label>
+                        <select id="edit-slide-type" onchange="updateCurrentSlideField('type', this.value)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="content">📄 Information Slide (තොරතුරු)</option>
+                            <option value="quiz">🏆 Gamified Quiz (ලකුණු ලැබෙන ප්‍රශ්න)</option>
+                            <option value="poll">📊 Live Poll (ඡන්ද විමසීම)</option>
+                            <option value="wordcloud">☁️ Word Cloud (වචන වළාව)</option>
+                            <option value="open">💬 Open Discussion + AI Feedback</option>
+                            <option value="drawing">🎨 Drawing Canvas (චිත්‍ර පුවරුව)</option>
+                            <option value="brainstorm">💡 Categorized Brainstorm (අදහස් පුවරුව)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Timer (කාල සීමාව - තත්පර)</label>
+                        <select id="edit-slide-timer" onchange="updateCurrentSlideField('timer', Number(this.value))" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="0">⏱️ No Timer (සීමාවක් නැත)</option>
+                            <option value="15">⚡ 15 Seconds</option>
+                            <option value="30">⏱️ 30 Seconds</option>
+                            <option value="45">⏱️ 45 Seconds</option>
+                            <option value="60">⏱️ 1 Minute</option>
+                            <option value="120">⏱️ 2 Minutes</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Slide Theme (වර්ණ තේමාව)</label>
+                        <div class="flex items-center gap-1.5 pt-1">
+                            <button onclick="updateCurrentSlideField('theme', 'light')" class="w-7 h-7 rounded-full bg-white border-2 border-slate-300 shadow-sm"></button>
+                            <button onclick="updateCurrentSlideField('theme', 'purple')" class="w-7 h-7 rounded-full theme-purple shadow-sm"></button>
+                            <button onclick="updateCurrentSlideField('theme', 'blue')" class="w-7 h-7 rounded-full theme-blue shadow-sm"></button>
+                            <button onclick="updateCurrentSlideField('theme', 'emerald')" class="w-7 h-7 rounded-full theme-emerald shadow-sm"></button>
+                            <button onclick="updateCurrentSlideField('theme', 'amber')" class="w-7 h-7 rounded-full theme-amber shadow-sm"></button>
+                            <button onclick="updateCurrentSlideField('theme', 'rose')" class="w-7 h-7 rounded-full theme-rose shadow-sm"></button>
+                            <button onclick="updateCurrentSlideField('theme', 'dark')" class="w-7 h-7 rounded-full theme-dark shadow-sm"></button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Heading / Question (මාතෘකාව හෝ ප්‍රශ්නය)</label>
+                        <input type="text" id="edit-slide-title" oninput="updateCurrentSlideField('title', this.value)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Image URL (Optional)</label>
+                        <input type="url" id="edit-slide-image" oninput="updateCurrentSlideField('imageUrl', this.value)" placeholder="https://..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Description / Instructions / AI Rubric (විස්තරය)</label>
+                        <textarea id="edit-slide-body" rows="2" oninput="updateCurrentSlideField('body', this.value)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                    </div>
+
+                    <!-- Options & Correct Answer for Poll / Quiz / Brainstorm -->
+                    <div id="edit-options-container" class="md:col-span-3 hidden grid grid-cols-1 md:grid-cols-3 gap-3 bg-indigo-50/60 p-3.5 rounded-xl border border-indigo-100">
+                        <div class="md:col-span-2">
+                            <label id="options-label" class="block text-[11px] font-extrabold text-indigo-700 uppercase mb-1">Options / Categories (කොමාවෙන් වෙන් කරන්න)</label>
+                            <input type="text" id="edit-slide-options" oninput="updatePollOptions(this.value)" class="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs font-bold outline-none" placeholder="Option 1, Option 2, Option 3, Option 4">
+                        </div>
+                        <div id="correct-answer-box">
+                            <label class="block text-[11px] font-extrabold text-emerald-700 uppercase mb-1">Correct Answer (නිවැරදි පිළිතුර)</label>
+                            <select id="edit-correct-answer" onchange="updateCurrentSlideField('correctAnswer', this.value)" class="w-full p-2 bg-white border border-emerald-200 rounded-lg text-xs font-bold outline-none">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 2. LIVE PRESENTATION VIEW ==================== -->
+    <main id="view-present" class="hidden flex-1 bg-slate-950 text-white flex flex-col justify-between p-4 lg:p-6 relative overflow-hidden">
+        <!-- Top Presenter Control Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 backdrop-blur px-5 py-3 rounded-2xl border border-slate-800 z-10">
+            <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1 bg-indigo-600 rounded-lg font-extrabold text-xs tracking-wide shadow">PIN: <span id="present-pin" class="font-mono text-base ml-1">482910</span></span>
+                <button onclick="openShareModal()" class="px-3 py-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-qrcode"></i> Invite Link
+                </button>
+                <button onclick="toggleSpotlightMode()" id="btn-spotlight" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-slate-700">
+                    <i class="fa-solid fa-eye-slash"></i> Hide Results
+                </button>
+                <button onclick="toggleLeaderboardModal()" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy"></i> Leaderboard
+                </button>
+            </div>
+
+            <!-- Live Timer Display -->
+            <div id="presenter-timer-box" class="hidden flex items-center gap-2 bg-rose-600/20 border border-rose-500/40 px-4 py-1 rounded-full">
+                <i class="fa-solid fa-stopwatch text-rose-400 animate-bounce"></i>
+                <span id="presenter-timer-text" class="font-mono font-extrabold text-lg text-rose-300">00:30</span>
+                <button onclick="startSlideTimer()" class="text-[11px] bg-rose-600 hover:bg-rose-500 text-white px-2 py-0.5 rounded font-bold ml-1">Restart</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Teacher Privacy Toggle: Reveal Real Names vs Nicknames on Screen -->
+                <button onclick="toggleTeacherRealNameReveal()" id="btn-reveal-realnames" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5" title="Show or Hide Real Student Names on Projector Screen">
+                    <i class="fa-solid fa-user-secret text-amber-400"></i>
+                    <span id="reveal-realnames-label">Nicknames Mode</span>
+                </button>
+
+                <!-- Auto-Sync Live Polling Toggle -->
+                <button onclick="toggleAutoLiveSync()" id="btn-auto-sync" class="px-3 py-1.5 bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5" title="Automatically fetches student responses from Google Sheets every 4 seconds">
+                    <span id="auto-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="auto-sync-label">Auto-Sync ON</span>
+                </button>
+                <button onclick="fetchResponsesFromSheets(true)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-rotate"></i> Sync
+                </button>
+                <button onclick="openOnlineStudentsModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-extrabold flex items-center gap-1.5 cursor-pointer" title="View Connected Online Students (Real Names + Nicknames)">
+                    <i class="fa-solid fa-users text-emerald-400"></i> <span id="online-students-count">0</span> Online
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Presentation Stage -->
+        <div class="flex-1 flex items-center justify-center my-4 z-10">
+            <div id="present-canvas" class="w-full max-w-5xl slide-canvas rounded-3xl p-8 lg:p-12 text-slate-800 flex flex-col justify-between relative overflow-hidden">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+
+        <!-- Bottom Presenter Navigation & Quick Tools -->
+        <div class="flex flex-wrap items-center justify-between gap-3 max-w-5xl mx-auto w-full bg-slate-900/90 px-5 py-3 rounded-2xl border border-slate-800 z-10">
+            <button onclick="prevSlide()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left"></i> Prev
+            </button>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span id="present-slide-indicator" class="font-extrabold text-xs sm:text-sm text-slate-300 px-2">Slide 1 / 5</span>
+                <button onclick="pickRandomStudent()" class="px-3 py-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded-lg text-xs font-bold" title="Pick a random online student">
+                    🎲 Random Student
+                </button>
+                <button onclick="triggerConfetti()" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold">
+                    🎉 Celebrate
+                </button>
+            </div>
+
+            <button onclick="nextSlide()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg">
+                Next <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </main>
+
+    <!-- ==================== 3. STUDENT INTERACTIVE APP (REAL NAME + NICKNAME) ==================== -->
+    <main id="view-student" class="hidden flex-1 bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center p-4">
+        <!-- Join Screen -->
+        <div id="student-join-card" class="bg-white w-full max-w-md p-7 sm:p-8 rounded-3xl shadow-2xl border border-white text-center space-y-5">
+            <div class="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-lg" id="join-preview-avatar">
+                🦊
+            </div>
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-800">සජීවී පන්තියට එක්වන්න</h2>
+                <p class="text-xs text-slate-500 mt-1 font-medium">ගුරුවරයාට ඔබේ සැබෑ නමත්, පන්තියට ඔබේ Nickname එකත් පෙනෙනු ඇත</p>
+            </div>
+
+            <div class="space-y-3.5 text-left">
+                <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Class PIN</label>
+                    <input type="text" id="student-pin-input" value="482910" class="w-full p-2.5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-center font-mono text-xl font-extrabold tracking-widest focus:border-indigo-500 outline-none">
+                </div>
+
+                <!-- Avatar Picker -->
+                <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">1. ඔබේ Avatar එක තෝරන්න</label>
+                    <div class="flex justify-between gap-1 bg-slate-50 p-1.5 rounded-2xl border border-slate-200" id="avatar-selector">
+                        <button type="button" onclick="selectAvatar('🦊')" class="avatar-btn w-9 h-9 rounded-xl bg-indigo-100 ring-2 ring-indigo-600 text-lg flex items-center justify-center transition-all">🦊</button>
+                        <button type="button" onclick="selectAvatar('🐼')" class="avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all">🐼</button>
+                        <button type="button" onclick="selectAvatar('🦁')" class="avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all">🦁</button>
+                        <button type="button" onclick="selectAvatar('🐸')" class="avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all">🐸</button>
+                        <button type="button" onclick="selectAvatar('🦄')" class="avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all">🦄</button>
+                        <button type="button" onclick="selectAvatar('🤖')" class="avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all">🤖</button>
+                        <button type="button" onclick="selectAvatar('🚀')" class="avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all">🚀</button>
+                    </div>
+                </div>
+
+                <!-- Real Name Input (Private to Teacher & Marks Sheet) -->
+                <div>
+                    <label class="block text-[11px] font-extrabold text-emerald-700 uppercase mb-1">
+                        <i class="fa-solid fa-lock mr-1"></i>2. ඔබේ සැබෑ නම (Real Name - ගුරුවරයාට පමණක් පෙනේ)
+                    </label>
+                    <input type="text" id="student-realname-input" placeholder="උදා: කසුන් පෙරේරා (ලකුණු එකතු වන නම)" class="w-full p-3 bg-emerald-50/40 border-2 border-emerald-200 rounded-2xl text-sm font-bold focus:border-emerald-500 outline-none">
+                </div>
+
+                <!-- Nickname Input (Public to Classmates) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[11px] font-extrabold text-indigo-600 uppercase">
+                            <i class="fa-solid fa-mask mr-1"></i>3. Nickname (අනිත් අයට පෙනෙන නම)
+                        </label>
+                        <button type="button" onclick="generateFunNickname()" class="text-[11px] font-extrabold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded-md">
+                            <i class="fa-solid fa-dice"></i> Random
+                        </button>
+                    </div>
+                    <input type="text" id="student-nickname-input" placeholder="උදා: Super Fox #24" class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:border-indigo-500 outline-none">
+                </div>
+
+                <button onclick="joinClassroom()" id="btn-join-classroom" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white rounded-2xl font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> පන්තියට ඇතුළු වන්න (Join Live)
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Student Interaction Card -->
+        <div id="student-active-card" class="hidden bg-white w-full max-w-lg p-6 sm:p-8 rounded-3xl shadow-2xl border border-slate-100 space-y-5">
+            <!-- Student Header -->
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-100 border-2 border-indigo-200 flex items-center justify-center text-2xl shadow-sm" id="student-avatar">🦊</div>
+                    <div>
+                        <p id="student-display-nickname" class="font-extrabold text-base text-slate-800">Nickname</p>
+                        <p id="student-display-realname" class="text-[11px] font-bold text-slate-500">Real Name</p>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-[11px] font-extrabold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                                <i class="fa-solid fa-star text-amber-500 mr-0.5"></i> <span id="student-score-badge">0</span> pts
+                            </span>
+                            <span class="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Live Sync
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="studentSyncSlide(true)" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-2 rounded-xl font-bold transition-colors" title="Sync with Teacher's Current Slide">
+                        <i class="fa-solid fa-rotate mr-1"></i> Sync
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question / Prompt -->
+            <div>
+                <div class="flex items-center justify-between">
+                    <span id="student-slide-badge" class="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-lg text-[11px] font-extrabold uppercase">Slide 1</span>
+                    <span id="student-timer-pill" class="hidden px-2.5 py-1 bg-rose-50 text-rose-600 rounded-lg text-xs font-extrabold"><i class="fa-solid fa-clock mr-1"></i><span id="student-timer-val">30s</span></span>
+                </div>
+                <h3 id="student-question-title" class="text-xl font-extrabold text-slate-800 mt-2.5 leading-snug">Question</h3>
+                <p id="student-question-body" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
+            </div>
+
+            <!-- Dynamic Student Input Area -->
+            <div id="student-input-area" class="space-y-3.5">
+                <!-- Injected based on slide type -->
+            </div>
+
+            <!-- Submission & AI Feedback Card -->
+            <div id="student-submitted-msg" class="hidden p-5 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-3">
+                <div class="w-12 h-12 bg-emerald-500 text-white rounded-full flex items-center justify-center text-2xl mx-auto shadow">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div>
+                    <p class="font-extrabold text-emerald-900 text-base">පිළිතුර සාර්ථකව Google Sheet වෙත යොමු විය!</p>
+                    <p id="student-points-earned-text" class="text-xs font-bold text-emerald-700 mt-0.5">+100 Points credited to your Real Name!</p>
+                </div>
+                <!-- Instant AI Tutor Feedback Box -->
+                <div id="student-ai-feedback-box" class="hidden text-left bg-white p-3.5 rounded-xl border border-emerald-200 shadow-sm space-y-1">
+                    <p class="text-[11px] font-extrabold text-purple-600 uppercase"><i class="fa-solid fa-sparkles mr-1"></i> AI Tutor Feedback</p>
+                    <p id="student-ai-feedback-text" class="text-xs text-slate-700 font-medium leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- Live Emoji Reaction Bar -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-400">Live Reactions:</span>
+                <div class="flex gap-2">
+                    <button onclick="sendLiveReaction('👍')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-indigo-100 hover:scale-110 transition-all text-base">👍</button>
+                    <button onclick="sendLiveReaction('❤️')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-100 hover:scale-110 transition-all text-base">❤️</button>
+                    <button onclick="sendLiveReaction('🔥')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-amber-100 hover:scale-110 transition-all text-base">🔥</button>
+                    <button onclick="sendLiveReaction('🤯')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-purple-100 hover:scale-110 transition-all text-base">🤯</button>
+                    <button onclick="sendLiveReaction('❓')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-sky-100 hover:scale-110 transition-all text-base">❓</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 4. TEACHER ANALYTICS & MARKS SHEET ==================== -->
+    <main id="view-analytics" class="hidden flex-1 p-6 lg:p-10 max-w-6xl mx-auto w-full space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-800">ගුරුවරයාගේ ලකුණු සහ ප්‍රගති වාර්තාව (Teacher Marksheet)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Lesson: <strong id="analytics-lesson-title">Solar System</strong> • PIN: <strong id="analytics-pin">482910</strong></p>
+            </div>
+            <div class="flex gap-2.5">
+                <button onclick="fetchResponsesFromSheets(true)" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow">
+                    <i class="fa-solid fa-rotate"></i> Sync from Google Sheet
+                </button>
+                <button onclick="exportReportCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow">
+                    <i class="fa-solid fa-file-csv text-base"></i> Download Marksheet (CSV)
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold text-slate-400 uppercase">Registered Students</p>
+                <p id="stat-students" class="text-3xl font-extrabold text-indigo-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold text-slate-400 uppercase">Total Responses</p>
+                <p id="stat-responses" class="text-3xl font-extrabold text-purple-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold text-slate-400 uppercase">Quiz Accuracy</p>
+                <p id="stat-accuracy" class="text-3xl font-extrabold text-emerald-600 mt-1">0%</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold text-slate-400 uppercase">Top Scorer (Real Name)</p>
+                <p id="stat-top-student" class="text-lg font-extrabold text-amber-600 mt-2 truncate">—</p>
+            </div>
+        </div>
+
+        <!-- Student Total Marks Summary Table (Real Name + Nickname + Total Score) -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-emerald-50/50">
+                <div>
+                    <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-award text-emerald-600 mr-2"></i>සිසුන්ගේ මුළු ලකුණු සාරාංශය (Student Total Marks)</h3>
+                    <p class="text-[11px] text-slate-500">සෑම සිසුවෙකුගේම සැබෑ නමට අදාළව එකතු වූ මුළු ලකුණු මෙහි දැක්වේ</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
+                            <th class="py-3 px-4">Rank</th>
+                            <th class="py-3 px-4">සැබෑ නම (Real Name)</th>
+                            <th class="py-3 px-4">Nickname (පන්තියට පෙනෙන නම)</th>
+                            <th class="py-3 px-4">Submissions</th>
+                            <th class="py-3 px-4">Total Marks (මුළු ලකුණු)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-marks-summary-body" class="text-xs divide-y divide-slate-100">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Detailed Responses Table -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="font-extrabold text-base text-slate-800">සියලුම පිළිතුරු විස්තරය (Detailed Submission Log)</h3>
+                <button onclick="renderAnalytics()" class="text-xs text-indigo-600 font-bold hover:underline"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
+                            <th class="py-3 px-4">Real Name (සැබෑ නම)</th>
+                            <th class="py-3 px-4">Nickname</th>
+                            <th class="py-3 px-4">Slide</th>
+                            <th class="py-3 px-4">Type</th>
+                            <th class="py-3 px-4">Response</th>
+                            <th class="py-3 px-4">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analytics-table-body" class="text-xs divide-y divide-slate-100">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL: SHARE DIRECT STUDENT JOIN LINK ==================== -->
+    <div id="modal-share" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 text-center">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-lg text-slate-800"><i class="fa-solid fa-share-nodes text-indigo-600 mr-2"></i>Online Students සම්බන්ධ කරගන්න</h3>
+                <button onclick="closeModal('modal-share')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    පහත <strong>Direct Join Link</strong> එක WhatsApp හෝ Zoom Chat හරහා සිසුන්ට යවන්න. එම Link එක ක්ලික් කළ විට සිසුන්ට තම <strong>සැබෑ නම</strong> සහ <strong>Nickname</strong> ඇතුළත් කර පන්තියට සම්බන්ධ විය හැක!
+                </p>
+
+                <div class="p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
+                    <span class="text-[11px] font-extrabold uppercase text-indigo-500">Class Join PIN</span>
+                    <p id="share-modal-pin" class="font-mono text-3xl font-extrabold text-indigo-700 tracking-widest mt-0.5">482910</p>
+                </div>
+
+                <!-- QR Code Image -->
+                <div class="flex justify-center py-2">
+                    <img id="share-qr-img" src="" alt="Join QR Code" class="w-36 h-36 rounded-2xl border-2 border-slate-200 p-1.5 bg-white shadow-sm">
+                </div>
+
+                <div class="text-left">
+                    <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Direct Student Join URL (GitHub Pages Link)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="share-link-input" readonly class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 outline-none">
+                        <button onclick="copyShareLink()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold shrink-0">
+                            <i class="fa-regular fa-copy mr-1"></i> Copy
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ONLINE STUDENTS ROSTER (TEACHER VIEW: REAL NAME + NICKNAME) ==================== -->
+    <div id="modal-students-list" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 text-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-users text-xl text-emerald-400"></i>
+                    <div>
+                        <h3 class="font-extrabold text-lg">Online Students (<span id="roster-count">0</span>)</h3>
+                        <p class="text-[11px] text-slate-400">Teacher View: Real Name & Nickname Mapping</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-students-list')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="online-students-roster" class="space-y-2.5 max-h-80 overflow-y-auto custom-scrollbar">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: AI LESSON GENERATOR ==================== -->
+    <div id="modal-ai" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xl shadow">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-lg text-slate-800">AI Full Lesson Generator</h3>
+                        <p class="text-xs text-slate-500">Creates Content, Quizzes, Word Clouds & Discussions</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-ai')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">පාඩමේ මාතෘකාව හෝ විෂය කරුණු (Topic / Learning Objective)</label>
+                    <textarea id="ai-topic-input" rows="2" placeholder="උදා: ප්‍රභාසංශ්ලේෂණය (Photosynthesis), ශ්‍රී ලංකාවේ වාරි කර්මාන්තය, Python Loops..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">ශ්‍රේණිය (Grade Level)</label>
+                        <select id="ai-grade-input" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                            <option value="Primary (Grade 1-5)">Primary (1-5 ශ්‍රේණි)</option>
+                            <option value="Middle (Grade 6-9)" selected>Middle (6-9 ශ්‍රේණි)</option>
+                            <option value="O/L (Grade 10-11)">O/L (10-11 ශ්‍රේණි)</option>
+                            <option value="A/L (Grade 12-13)">A/L (12-13 ශ්‍රේණි)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">භාෂාව (Language)</label>
+                        <select id="ai-lang-input" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                            <option value="si">සිංහල (Sinhala)</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeModal('modal-ai')" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                <button onclick="generateAILesson()" id="btn-generate-ai" class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl text-xs font-extrabold shadow-md hover:shadow-lg flex items-center gap-2">
+                    <i class="fa-solid fa-bolt"></i> Generate 5-Slide Lesson
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: LEADERBOARD ==================== -->
+    <div id="modal-leaderboard" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 text-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-trophy text-2xl text-amber-400"></i>
+                    <div>
+                        <h3 class="font-extrabold text-xl">Class Leaderboard</h3>
+                        <p class="text-[11px] text-slate-400" id="leaderboard-subtitle">Showing Public Nicknames (Marks linked to Real Names)</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-leaderboard')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="leaderboard-list" class="space-y-2.5 max-h-80 overflow-y-auto custom-scrollbar">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: LOAD SAVED LESSONS FROM GOOGLE SHEETS ==================== -->
+    <div id="modal-load-lesson" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-lg text-slate-800"><i class="fa-solid fa-folder-open text-indigo-600 mr-2"></i>Saved Lessons (Google Sheets)</h3>
+                <button onclick="closeModal('modal-load-lesson')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="saved-lessons-list" class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar">
+                <p class="text-xs text-slate-500 text-center py-6">Loading lessons...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: SETTINGS (GOOGLE SHEETS & GEMINI API) ==================== -->
+    <div id="modal-settings" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-lg text-slate-800">Google Sheets Cloud & GitHub Setup</h3>
+                        <p class="text-xs text-slate-500">Stores Real Names, Nicknames, Answers & Marks in Google Sheets</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-settings')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 uppercase mb-1">1. Google Apps Script Web App URL</label>
+                    <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 uppercase mb-1">2. Gemini API Key (Optional - AI Lesson & Student Auto-Feedback සඳහා)</label>
+                    <input type="password" id="settings-gemini-key" placeholder="AIzaSy..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none">
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">Updated Google Apps Script Code (Real Name + Nickname + Marks සඳහා):</span>
+                        <button onclick="copyAppsScript()" class="text-xs bg-indigo-600 text-white px-2.5 py-1 rounded-md font-bold hover:bg-indigo-700">
+                            <i class="fa-regular fa-copy mr-1"></i> Copy Script
+                        </button>
+                    </div>
+                    <pre id="apps-script-code" class="text-[11px] font-mono bg-slate-900 text-emerald-400 p-3 rounded-xl overflow-x-auto h-48 custom-scrollbar">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var data = JSON.parse(e.postData.contents);
+  
+  if (data.action === 'saveLesson') {
+    var sheet = ss.getSheetByName('Lessons') || ss.insertSheet('Lessons');
+    if (sheet.getLastRow() === 0) sheet.appendRow(['Timestamp', 'PIN', 'Title', 'SlidesJSON', 'ActiveSlide']);
+    var rows = sheet.getDataRange().getValues();
+    var updated = false;
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]) === String(data.pin)) {
+        sheet.getRange(i + 1, 1, 1, 5).setValues([[new Date(), String(data.pin), data.title, JSON.stringify(data.slides), data.activeSlide || 0]]);
+        updated = true;
+        break;
+      }
+    }
+    if (!updated) {
+      sheet.appendRow([new Date(), String(data.pin), data.title, JSON.stringify(data.slides), data.activeSlide || 0]);
+    }
+    return ContentService.createTextOutput(JSON.stringify({status: 'success'})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (data.action === 'updateSlide') {
+    var sheet = ss.getSheetByName('Lessons');
+    if (sheet) {
+      var rows = sheet.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) {
+        if (String(rows[i][1]) === String(data.pin)) {
+          sheet.getRange(i + 1, 5).setValue(Number(data.activeSlide));
+          break;
+        }
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({status: 'success'})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (data.action === 'joinStudent') {
+    var sheet = ss.getSheetByName('Students') || ss.insertSheet('Students');
+    if (sheet.getLastRow() === 0) sheet.appendRow(['Timestamp', 'PIN', 'RealName', 'Nickname', 'Avatar']);
+    sheet.appendRow([new Date(), String(data.pin), data.realName, data.nickname, data.avatar || '🦊']);
+    return ContentService.createTextOutput(JSON.stringify({status: 'success'})).setMimeType(ContentService.MimeType.JSON);
+  }
+  
+  if (data.action === 'submitResponse') {
+    var sheet = ss.getSheetByName('Responses') || ss.insertSheet('Responses');
+    if (sheet.getLastRow() === 0) sheet.appendRow(['Timestamp', 'PIN', 'SlideIndex', 'RealName', 'Nickname', 'SlideType', 'Answer', 'Points']);
+    sheet.appendRow([new Date(), String(data.pin), data.slideIndex, data.realName, data.nickname, data.slideType, data.answer, data.points || 100]);
+    return ContentService.createTextOutput(JSON.stringify({status: 'success'})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var action = e.parameter.action || 'getResponses';
+  var pin = String(e.parameter.pin || '');
+  
+  if (action === 'getLessons') {
+    var lSheet = ss.getSheetByName('Lessons');
+    var lessons = [];
+    if (lSheet) {
+      var rows = lSheet.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) {
+        lessons.push({ timestamp: rows[i][0], pin: String(rows[i][1]), title: rows[i][2], slides: JSON.parse(rows[i][3]), activeSlide: Number(rows[i][4] || 0) });
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({status: 'success', lessons: lessons})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'getLessonByPin') {
+    var lSheet = ss.getSheetByName('Lessons');
+    if (lSheet) {
+      var rows = lSheet.getDataRange().getValues();
+      for (var i = rows.length - 1; i >= 1; i--) {
+        if (String(rows[i][1]) === pin) {
+          return ContentService.createTextOutput(JSON.stringify({
+            status: 'success',
+            lesson: { pin: String(rows[i][1]), title: rows[i][2], slides: JSON.parse(rows[i][3]), activeSlide: Number(rows[i][4] || 0) }
+          })).setMimeType(ContentService.MimeType.JSON);
+        }
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({status: 'not_found'})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var rSheet = ss.getSheetByName('Responses');
+  var responses = [];
+  if (rSheet) {
+    var rows = rSheet.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]) === pin) {
+        responses.push({
+          timestamp: rows[i][0], pin: String(rows[i][1]), slideIndex: Number(rows[i][2]),
+          realName: rows[i][3], nickname: rows[i][4], slideType: rows[i][5], answer: rows[i][6], points: Number(rows[i][7] || 100)
+        });
+      }
+    }
+  }
+
+  var sSheet = ss.getSheetByName('Students');
+  var students = [];
+  if (sSheet) {
+    var sRows = sSheet.getDataRange().getValues();
+    for (var j = 1; j < sRows.length; j++) {
+      if (String(sRows[j][1]) === pin) {
+        students.push({ realName: sRows[j][2], nickname: sRows[j][3], avatar: sRows[j][4] });
+      }
+    }
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({status: 'success', responses: responses, students: students})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeModal('modal-settings')" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Close</button>
+                <button onclick="saveSettingsConfig()" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-md">
+                    Save & Connect
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-slate-200 py-3.5 px-6 text-center text-xs sm:text-sm font-semibold text-slate-500 mt-auto">
+        <p>&copy; 2026 <span class="text-slate-300 mx-1.5">|</span> <span class="text-slate-700 font-bold">Kelum Konara</span> <span class="text-slate-300 mx-1.5">|</span> <span class="font-extrabold text-slate-800">Smart<span class="text-emerald-600">Soft</span></span></p>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-2.5 border border-slate-700">
+        <i class="fa-solid fa-sparkles text-amber-400"></i>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <script>
+        // ==================== STATE MANAGEMENT ====================
+        let state = {
+            pin: '482910',
+            title: 'සෞරග්‍රහ මණ්ඩලය (Solar System)',
+            currentSlideIndex: 0,
+            sheetsUrl: localStorage.getItem('curilearn_sheets_url') || '',
+            geminiKey: localStorage.getItem('curilearn_gemini_key') || '',
+            studentRealName: '',
+            studentNickname: '',
+            studentAvatar: '🦊',
+            studentScore: 0,
+            studentSubmittedSlides: {},
+            hideResults: false,
+            showRealNamesOnStage: false,
+            autoSyncEnabled: true,
+            autoSyncInterval: null,
+            studentPollInterval: null,
+            timerInterval: null,
+            timeLeft: 0,
+            onlineStudents: [],
+            slides: [
+                {
+                    id: 1, type: 'content', theme: 'purple', timer: 0,
+                    title: 'සෞරග්‍රහ මණ්ඩලයට සාදරයෙන් පිළිගනිමු! 🚀',
+                    body: 'අපගේ සූර්යයා සහ ඒ වටා භ්‍රමණය වන ග්‍රහලෝක 8 පිළිබඳව අද අපි සජීවීව ඉගෙන ගනිමු.',
+                    imageUrl: '', options: [], correctAnswer: ''
+                },
+                {
+                    id: 2, type: 'quiz', theme: 'light', timer: 30,
+                    title: 'සෞරග්‍රහ මණ්ඩලයේ විශාලතම ග්‍රහලෝකය කුමක්ද?',
+                    body: 'නිවැරදි පිළිතුර තෝරා ලකුණු 200ක් දිනාගන්න!',
+                    imageUrl: '',
+                    options: ['පෘථිවිය (Earth)', 'බ්‍රහස්පති (Jupiter)', 'අඟහරු (Mars)', 'සෙනසුරු (Saturn)'],
+                    correctAnswer: 'බ්‍රහස්පති (Jupiter)'
+                },
+                {
+                    id: 3, type: 'wordcloud', theme: 'blue', timer: 30,
+                    title: 'අභ්‍යවකාශය ගැන සිතන විට ඔබට මතක් වන වචන මොනවාද?',
+                    body: 'කෙටි වචන 1-2ක් ඇතුළත් කරන්න:',
+                    imageUrl: '', options: [], correctAnswer: ''
+                },
+                {
+                    id: 4, type: 'brainstorm', theme: 'emerald', timer: 45,
+                    title: 'ග්‍රහලෝක වර්ගීකරණය කරමු (Categorize Planets)',
+                    body: 'පාෂාණමය ග්‍රහලෝක සහ වායුමය ග්‍රහලෝක සඳහා උදාහරණ එක් කරන්න:',
+                    imageUrl: '',
+                    options: ['පාෂාණමය (Rocky)', 'වායුමය (Gas Giants)'],
+                    correctAnswer: ''
+                },
+                {
+                    id: 5, type: 'open', theme: 'dark', timer: 45,
+                    title: 'පෘථිවිය මත ජීවය පැවතීමට බලපාන ප්‍රධාන හේතු මොනවාද?',
+                    body: 'ඔබේ පිළිතුර ලියන්න (AI Tutor මගින් ක්ෂණික ප්‍රතිපෝෂණ ලැබේ):',
+                    imageUrl: '', options: [], correctAnswer: ''
+                }
+            ],
+            responses: []
+        };
+
+        // Helper: Display either Public Nickname or Teacher Real Name depending on toggle
+        function getDisplayIdentity(r) {
+            if (state.showRealNamesOnStage && r.realName) {
+                return `${r.realName} (${r.nickname})`;
+            }
+            return r.nickname || r.realName || 'Student';
+        }
+
+        // ==================== URL PARAMETER HANDLING ====================
+        window.onload = async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramPin = urlParams.get('pin');
+            const paramSheet = urlParams.get('sheet');
+            const paramMode = urlParams.get('mode');
+
+            if (paramSheet) {
+                state.sheetsUrl = decodeURIComponent(paramSheet);
+                localStorage.setItem('curilearn_sheets_url', state.sheetsUrl);
+            }
+
+            if (paramMode === 'student' || paramPin) {
+                if (paramPin) {
+                    state.pin = paramPin;
+                    document.getElementById('student-pin-input').value = paramPin;
+                }
+                document.getElementById('mode-tabs-container').classList.add('hidden');
+                document.getElementById('teacher-nav-actions').classList.add('hidden');
+                switchMode('student');
+                generateFunNickname();
+                if (state.sheetsUrl && state.pin) {
+                    await fetchLessonFromSheetsByPin(state.pin);
+                }
+                return;
+            }
+
+            const savedLocal = localStorage.getItem('curilearn_pro_lesson');
+            if (savedLocal) {
+                try {
+                    const parsed = JSON.parse(savedLocal);
+                    if (parsed.slides && parsed.slides.length) {
+                        state.title = parsed.title;
+                        state.slides = parsed.slides;
+                        state.pin = parsed.pin;
+                    }
+                } catch (e) {}
+            }
+
+            document.getElementById('lesson-title-input').value = state.title;
+            document.getElementById('display-pin').innerText = state.pin;
+            document.getElementById('present-pin').innerText = state.pin;
+            document.getElementById('student-pin-input').value = state.pin;
+            document.getElementById('sheets-url-input').value = state.sheetsUrl;
+            document.getElementById('settings-gemini-key').value = state.geminiKey;
+            updateSyncBadge();
+            loadSlideIntoEditor(0);
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 3200);
+        }
+
+        function updateSyncBadge() {
+            const badge = document.getElementById('sync-badge');
+            if (state.sheetsUrl) {
+                badge.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Google Sheets Live</span>';
+            } else {
+                badge.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>Setup Sheet URL</span>';
+            }
+        }
+
+        function switchMode(mode) {
+            clearInterval(state.timerInterval);
+            clearInterval(state.autoSyncInterval);
+            clearInterval(state.studentPollInterval);
+
+            ['teacher', 'present', 'student', 'analytics'].forEach(m => {
+                document.getElementById(`view-${m}`).classList.add('hidden');
+                const tab = document.getElementById(`tab-${m}`);
+                if (tab) tab.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+            });
+            document.getElementById(`view-${mode}`).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-${mode}`);
+            if (activeTab) activeTab.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigo-600 shadow-sm';
+
+            if (mode === 'present') {
+                saveLessonToSheets(true);
+                renderPresentationSlide();
+                startSlideTimer();
+                startTeacherLivePolling();
+            } else if (mode === 'student') {
+                if (state.studentRealName) {
+                    renderStudentSlide();
+                    startStudentLivePolling();
+                }
+            } else if (mode === 'analytics') {
+                renderAnalytics();
+            }
+        }
+
+        // ==================== SHARE DIRECT STUDENT JOIN LINK ====================
+        function openShareModal() {
+            if (!state.sheetsUrl) {
+                showToast('⚠️ පළමුව Settings (⚙️) හරහා Google Sheets URL එක සම්බන්ධ කරන්න!');
+                openSettingsModal();
+                return;
+            }
+            saveLessonToSheets(true);
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const joinUrl = `${baseUrl}?mode=student&pin=${state.pin}&sheet=${encodeURIComponent(state.sheetsUrl)}`;
+
+            document.getElementById('share-modal-pin').innerText = state.pin;
+            document.getElementById('share-link-input').value = joinUrl;
+            document.getElementById('share-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+            document.getElementById('modal-share').classList.remove('hidden');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('share-link-input');
+            input.select();
+            navigator.clipboard.writeText(input.value);
+            showToast('Student Join Link එක Copy විය! සිසුන්ට යවන්න 🚀');
+        }
+
+        // ==================== NICKNAME & AVATAR PICKER ====================
+        function selectAvatar(emoji) {
+            state.studentAvatar = emoji;
+            document.getElementById('join-preview-avatar').innerText = emoji;
+            document.querySelectorAll('.avatar-btn').forEach(btn => {
+                btn.className = btn.innerText === emoji
+                    ? 'avatar-btn w-9 h-9 rounded-xl bg-indigo-100 ring-2 ring-indigo-600 text-lg flex items-center justify-center transition-all'
+                    : 'avatar-btn w-9 h-9 rounded-xl hover:bg-slate-200 text-lg flex items-center justify-center transition-all';
+            });
+        }
+
+        function generateFunNickname() {
+            const adjectives = ['Super', 'Clever', 'Speedy', 'Cosmic', 'Happy', 'Brainy', 'Mighty', 'Bright', 'Star', 'Smart'];
+            const animals = ['Fox', 'Panda', 'Lion', 'Falcon', 'Tiger', 'Dolphin', 'Koala', 'Rocket', 'Eagle', 'Owl'];
+            const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            const ani = animals[Math.floor(Math.random() * animals.length)];
+            const num = Math.floor(10 + Math.random() * 89);
+            document.getElementById('student-nickname-input').value = `${adj} ${ani} #${num}`;
+        }
+
+        // ==================== TEACHER STUDIO ====================
+        function renderSlidesList() {
+            const list = document.getElementById('slides-list');
+            list.innerHTML = '';
+            const badges = {
+                content: { icon: 'fa-file-lines', color: 'text-slate-500', label: 'Slide' },
+                quiz: { icon: 'fa-trophy', color: 'text-amber-500', label: 'Quiz' },
+                poll: { icon: 'fa-square-poll-vertical', color: 'text-indigo-600', label: 'Poll' },
+                wordcloud: { icon: 'fa-cloud', color: 'text-sky-500', label: 'Cloud' },
+                open: { icon: 'fa-comments', color: 'text-emerald-600', label: 'Open AI' },
+                drawing: { icon: 'fa-palette', color: 'text-pink-500', label: 'Draw' },
+                brainstorm: { icon: 'fa-lightbulb', color: 'text-purple-600', label: 'Board' }
+            };
+
+            state.slides.forEach((slide, index) => {
+                const isActive = index === state.currentSlideIndex;
+                const b = badges[slide.type] || badges.content;
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border-2 cursor-pointer transition-all flex items-start justify-between gap-2 ${isActive ? 'border-indigo-600 bg-indigo-50/60 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'}`;
+                card.onclick = () => loadSlideIntoEditor(index);
+                card.innerHTML = `
+                    <div class="flex items-start gap-2.5 overflow-hidden">
+                        <span class="w-6 h-6 rounded-lg ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'} text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${index + 1}</span>
+                        <div class="overflow-hidden">
+                            <div class="flex items-center gap-2 text-[10px] font-extrabold uppercase text-slate-400">
+                                <span><i class="fa-solid ${b.icon} ${b.color} mr-1"></i>${b.label}</span>
+                                ${slide.timer > 0 ? `<span class="text-rose-500"><i class="fa-solid fa-stopwatch"></i> ${slide.timer}s</span>` : ''}
+                            </div>
+                            <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${slide.title || 'Untitled'}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        ${state.slides.length > 1 ? `<button onclick="deleteSlide(event, ${index})" class="text-slate-300 hover:text-rose-500 p-0.5"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function loadSlideIntoEditor(index) {
+            state.currentSlideIndex = index;
+            const slide = state.slides[index];
+            document.getElementById('edit-slide-type').value = slide.type;
+            document.getElementById('edit-slide-timer').value = slide.timer || 0;
+            document.getElementById('edit-slide-title').value = slide.title;
+            document.getElementById('edit-slide-body').value = slide.body;
+            document.getElementById('edit-slide-image').value = slide.imageUrl || '';
+
+            const optBox = document.getElementById('edit-options-container');
+            const correctBox = document.getElementById('correct-answer-box');
+
+            if (['poll', 'quiz', 'brainstorm'].includes(slide.type)) {
+                optBox.classList.remove('hidden');
+                document.getElementById('edit-slide-options').value = (slide.options || []).join(', ');
+                document.getElementById('options-label').innerText = slide.type === 'brainstorm' ? 'Categories / Columns (කොමාවෙන් වෙන් කරන්න)' : 'Options (කොමාවෙන් වෙන් කරන්න)';
+
+                if (slide.type === 'quiz') {
+                    correctBox.classList.remove('hidden');
+                    const sel = document.getElementById('edit-correct-answer');
+                    sel.innerHTML = (slide.options || []).map(o => `<option value="${o}" ${o === slide.correctAnswer ? 'selected' : ''}>${o}</option>`).join('');
+                } else {
+                    correctBox.classList.add('hidden');
+                }
+            } else {
+                optBox.classList.add('hidden');
+            }
+
+            renderSlidesList();
+            renderEditorCanvas();
+        }
+
+        function renderEditorCanvas() {
+            const slide = state.slides[state.currentSlideIndex];
+            const canvas = document.getElementById('editor-canvas');
+            canvas.className = `slide-canvas rounded-2xl p-6 lg:p-10 flex flex-col justify-between relative overflow-hidden transition-all duration-300 ${slide.theme !== 'light' ? 'theme-' + slide.theme : 'bg-white text-slate-800'}`;
+
+            let extraPreview = '';
+            if (slide.type === 'poll' || slide.type === 'quiz') {
+                extraPreview = `<div class="grid grid-cols-2 gap-2.5 mt-4">` +
+                    (slide.options || []).map((opt, i) => {
+                        const isCorrect = slide.type === 'quiz' && opt === slide.correctAnswer;
+                        return `<div class="p-3 rounded-xl border ${isCorrect ? 'border-emerald-400 bg-emerald-500/20' : (slide.theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/15 border-white/20')} font-bold text-xs sm:text-sm flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs">${String.fromCharCode(65+i)}</span>
+                                <span>${opt}</span>
+                            </div>
+                            ${isCorrect ? '<i class="fa-solid fa-circle-check text-emerald-400"></i>' : ''}
+                        </div>`;
+                    }).join('') + `</div>`;
+            } else if (slide.type === 'brainstorm') {
+                extraPreview = `<div class="grid grid-cols-2 gap-3 mt-4">` +
+                    (slide.options || ['Column 1', 'Column 2']).map(cat => `
+                        <div class="p-3 rounded-xl border border-dashed ${slide.theme === 'light' ? 'border-slate-300 bg-slate-50' : 'border-white/30 bg-white/10'} text-center">
+                            <p class="font-extrabold text-xs uppercase">${cat}</p>
+                            <p class="text-[11px] opacity-70 mt-1">සිසුන්ගේ අදහස් මෙම තීරුවට එක්වේ</p>
+                        </div>
+                    `).join('') + `</div>`;
+            } else if (['wordcloud', 'open', 'drawing'].includes(slide.type)) {
+                const labels = {
+                    wordcloud: 'Live Interactive Word Cloud (වචන වළාව)',
+                    open: 'Open Discussion with AI Tutor Auto-Feedback',
+                    drawing: 'Live Student Drawing Canvas Board'
+                };
+                extraPreview = `<div class="mt-4 p-5 rounded-2xl border-2 border-dashed ${slide.theme === 'light' ? 'border-slate-300 bg-slate-50' : 'border-white/30 bg-white/10'} text-center">
+                    <p class="text-xs sm:text-sm font-bold opacity-85">${labels[slide.type]}</p>
+                </div>`;
+            }
+
+            canvas.innerHTML = `
+                <div class="flex justify-between items-center opacity-75 text-[11px] font-extrabold uppercase tracking-wider">
+                    <span>${state.title}</span>
+                    <div class="flex items-center gap-3">
+                        ${slide.timer > 0 ? `<span><i class="fa-solid fa-stopwatch mr-1"></i>${slide.timer}s</span>` : ''}
+                        <span>Slide ${state.currentSlideIndex + 1} / ${state.slides.length}</span>
+                    </div>
+                </div>
+                <div class="my-auto py-3 flex flex-col sm:flex-row items-center gap-6">
+                    <div class="flex-1">
+                        <h2 class="text-2xl lg:text-3xl font-extrabold leading-tight">${slide.title}</h2>
+                        <p class="text-sm lg:text-base opacity-85 mt-2.5 leading-relaxed">${slide.body}</p>
+                        ${extraPreview}
+                    </div>
+                    ${slide.imageUrl ? `<img src="${slide.imageUrl}" class="w-40 h-40 lg:w-52 lg:h-52 object-cover rounded-2xl shadow-lg border-2 border-white/30 shrink-0" alt="Slide Visual">` : ''}
+                </div>
+                <div class="flex items-center justify-between text-[11px] opacity-60 font-semibold">
+                    <span>CuriLearn Cloud Live</span>
+                    <span>PIN: ${state.pin}</span>
+                </div>
+            `;
+        }
+
+        function updateCurrentSlideField(field, value) {
+            state.slides[state.currentSlideIndex][field] = value;
+            if (field === 'type') {
+                if (['poll', 'quiz'].includes(value) && state.slides[state.currentSlideIndex].options.length === 0) {
+                    state.slides[state.currentSlideIndex].options = ['පිළිතුර A', 'පිළිතුර B', 'පිළිතුර C', 'පිළිතුර D'];
+                    state.slides[state.currentSlideIndex].correctAnswer = 'පිළිතුර A';
+                } else if (value === 'brainstorm' && state.slides[state.currentSlideIndex].options.length === 0) {
+                    state.slides[state.currentSlideIndex].options = ['වාසි (Pros)', 'අවාසි (Cons)'];
+                }
+                loadSlideIntoEditor(state.currentSlideIndex);
+            } else {
+                renderSlidesList();
+                renderEditorCanvas();
+            }
+            saveLocalState();
+        }
+
+        function updatePollOptions(val) {
+            const opts = val.split(',').map(s => s.trim()).filter(Boolean);
+            state.slides[state.currentSlideIndex].options = opts;
+            if (state.slides[state.currentSlideIndex].type === 'quiz') {
+                const sel = document.getElementById('edit-correct-answer');
+                sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+                if (!opts.includes(state.slides[state.currentSlideIndex].correctAnswer)) {
+                    state.slides[state.currentSlideIndex].correctAnswer = opts[0] || '';
+                }
+            }
+            renderEditorCanvas();
+            saveLocalState();
+        }
+
+        function updateLessonTitle(val) {
+            state.title = val;
+            renderEditorCanvas();
+            saveLocalState();
+        }
+
+        function regeneratePin() {
+            state.pin = Math.floor(100000 + Math.random() * 900000).toString();
+            document.getElementById('display-pin').innerText = state.pin;
+            document.getElementById('present-pin').innerText = state.pin;
+            document.getElementById('student-pin-input').value = state.pin;
+            saveLocalState();
+            showToast(`New Class PIN: ${state.pin}`);
+        }
+
+        function addNewSlide(type) {
+            const newSlide = {
+                id: Date.now(), type: type,
+                theme: type === 'content' ? 'purple' : 'light',
+                timer: type === 'content' ? 0 : 30,
+                title: type === 'quiz' ? 'නව ප්‍රශ්නයක් (Quiz Question)' : 'නව මාතෘකාවක්',
+                body: 'විස්තරය මෙහි ඇතුළත් කරන්න...',
+                imageUrl: '',
+                options: ['poll', 'quiz'].includes(type) ? ['පිළිතුර 1', 'පිළිතුර 2', 'පිළිතුර 3', 'පිළිතුර 4'] : [],
+                correctAnswer: type === 'quiz' ? 'පිළිතුර 1' : ''
+            };
+            state.slides.push(newSlide);
+            loadSlideIntoEditor(state.slides.length - 1);
+            saveLocalState();
+        }
+
+        function deleteSlide(e, index) {
+            e.stopPropagation();
+            state.slides.splice(index, 1);
+            if (state.currentSlideIndex >= state.slides.length) state.currentSlideIndex = state.slides.length - 1;
+            loadSlideIntoEditor(state.currentSlideIndex);
+            saveLocalState();
+        }
+
+        function saveLocalState() {
+            localStorage.setItem('curilearn_pro_lesson', JSON.stringify({
+                pin: state.pin, title: state.title, slides: state.slides
+            }));
+        }
+
+        // ==================== AI FULL LESSON GENERATOR ====================
+        function openAIGeneratorModal() {
+            document.getElementById('modal-ai').classList.remove('hidden');
+        }
+
+        async function generateAILesson() {
+            const topic = document.getElementById('ai-topic-input').value.trim();
+            const grade = document.getElementById('ai-grade-input').value;
+            const lang = document.getElementById('ai-lang-input').value;
+
+            if (!topic) return showToast('කරුණාකර මාතෘකාවක් ඇතුළත් කරන්න!');
+
+            const btn = document.getElementById('btn-generate-ai');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI Creating Lesson...';
+            btn.disabled = true;
+
+            try {
+                if (state.geminiKey) {
+                    const prompt = `Create a 5-slide interactive Curipod-style classroom lesson on "${topic}" for ${grade} students in ${lang === 'si' ? 'Sinhala' : 'English'}.
+                    Return ONLY a valid JSON array of 5 objects with keys:
+                    - "type": one of ["content", "wordcloud", "quiz", "brainstorm", "open"]
+                    - "theme": one of ["purple", "blue", "light", "emerald", "dark"]
+                    - "timer": integer (0 for content, 30 or 45 for interactive)
+                    - "title": string
+                    - "body": string
+                    - "options": array of strings (4 options for quiz, 2 categories for brainstorm, empty [] for others)
+                    - "correctAnswer": string (must match one of options if type is quiz, else "")
+                    No markdown code fences, pure JSON array only.`;
+
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const data = await res.json();
+                    let raw = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+                    const slides = JSON.parse(raw);
+                    state.title = topic;
+                    state.slides = slides.map((s, i) => ({ ...s, id: Date.now() + i, imageUrl: '' }));
+                } else {
+                    await new Promise(r => setTimeout(r, 600));
+                    state.title = topic;
+                    if (lang === 'si') {
+                        state.slides = [
+                            { id: 1, type: 'content', theme: 'purple', timer: 0, title: `${topic} - හැඳින්වීම`, body: `${grade} සිසුන් සඳහා ${topic} පිළිබඳ මූලික සංකල්ප සහ ප්‍රායෝගික වැදගත්කම අද අපි ඉගෙන ගනිමු.`, imageUrl: '', options: [], correctAnswer: '' },
+                            { id: 2, type: 'wordcloud', theme: 'blue', timer: 30, title: `${topic} ගැන ඔබ දන්නා ප්‍රධාන වචන මොනවාද?`, body: 'ඔබට මතක් වන වචන 1-2ක් ඇතුළත් කරන්න:', imageUrl: '', options: [], correctAnswer: '' },
+                            { id: 3, type: 'quiz', theme: 'light', timer: 30, title: `${topic} පිළිබඳ දැනුම පරීක්ෂාව`, body: 'නිවැරදි පිළිතුර තෝරා ලකුණු 200ක් දිනාගන්න:', imageUrl: '', options: ['මූලික සිද්ධාන්තය නිවැරදිය', 'ප්‍රායෝගික භාවිතයක් නැත', 'විද්‍යාත්මක පදනමක් නැත', 'ඉහත කිසිවක් නොවේ'], correctAnswer: 'මූලික සිද්ධාන්තය නිවැරදිය' },
+                            { id: 4, type: 'brainstorm', theme: 'emerald', timer: 45, title: `${topic} - වාසි සහ අභියෝග`, body: 'පහත තීරු දෙකට ඔබේ අදහස් එක් කරන්න:', imageUrl: '', options: ['ප්‍රධාන වාසි (Advantages)', 'අභියෝග (Challenges)'], correctAnswer: '' },
+                            { id: 5, type: 'open', theme: 'dark', timer: 45, title: `${topic} පිළිබඳ ඔබේ සාරාංශ අදහස ලියන්න`, body: 'AI Tutor මගින් ඔබේ පිළිතුරට ක්ෂණික ඇගයීමක් ලැබෙනු ඇත:', imageUrl: '', options: [], correctAnswer: '' }
+                        ];
+                    } else {
+                        state.slides = [
+                            { id: 1, type: 'content', theme: 'purple', timer: 0, title: `Exploring ${topic}`, body: `Interactive lesson designed for ${grade} learners.`, imageUrl: '', options: [], correctAnswer: '' },
+                            { id: 2, type: 'wordcloud', theme: 'blue', timer: 30, title: `Key words related to ${topic}?`, body: 'Type 1-2 words:', imageUrl: '', options: [], correctAnswer: '' },
+                            { id: 3, type: 'quiz', theme: 'light', timer: 30, title: `Quick Knowledge Check: ${topic}`, body: 'Select the correct answer for 200 pts!', imageUrl: '', options: ['Core Concept A', 'Misconception B', 'Unrelated C', 'None of the above'], correctAnswer: 'Core Concept A' },
+                            { id: 4, type: 'brainstorm', theme: 'emerald', timer: 45, title: `Categorize Ideas on ${topic}`, body: 'Post your thoughts under each column:', imageUrl: '', options: ['Benefits', 'Limitations'], correctAnswer: '' },
+                            { id: 5, type: 'open', theme: 'dark', timer: 45, title: `Exit Ticket: Explain ${topic} in your own words`, body: 'Receive instant AI feedback upon submission:', imageUrl: '', options: [], correctAnswer: '' }
+                        ];
+                    }
+                }
+
+                regeneratePin();
+                document.getElementById('lesson-title-input').value = state.title;
+                state.responses = [];
+                state.onlineStudents = [];
+                saveLocalState();
+                loadSlideIntoEditor(0);
+                closeModal('modal-ai');
+                showToast('AI 5-Slide Interactive Lesson නිර්මාණය විය! ✨');
+            } catch (e) {
+                console.error(e);
+                showToast('AI Error: Check Gemini API Key in Settings.');
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Generate 5-Slide Lesson';
+                btn.disabled = false;
+            }
+        }
+
+        // ==================== LIVE PRESENTATION & TEACHER PRIVACY CONTROLS ====================
+        function toggleTeacherRealNameReveal() {
+            state.showRealNamesOnStage = !state.showRealNamesOnStage;
+            const btn = document.getElementById('btn-reveal-realnames');
+            const label = document.getElementById('reveal-realnames-label');
+            if (state.showRealNamesOnStage) {
+                btn.className = 'px-3 py-1.5 bg-amber-500/20 border border-amber-500/50 text-amber-300 rounded-lg text-xs font-bold flex items-center gap-1.5';
+                label.innerText = 'Real Names ON';
+            } else {
+                btn.className = 'px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5';
+                label.innerText = 'Nicknames Mode';
+            }
+            renderPresentationSlide();
+        }
+
+        function startTeacherLivePolling() {
+            clearInterval(state.autoSyncInterval);
+            if (!state.sheetsUrl || !state.autoSyncEnabled) return;
+            fetchResponsesFromSheets(false);
+            state.autoSyncInterval = setInterval(() => {
+                if (state.autoSyncEnabled) fetchResponsesFromSheets(false);
+            }, 4500);
+        }
+
+        function toggleAutoLiveSync() {
+            state.autoSyncEnabled = !state.autoSyncEnabled;
+            const dot = document.getElementById('auto-sync-dot');
+            const label = document.getElementById('auto-sync-label');
+            if (state.autoSyncEnabled) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                label.innerText = 'Auto-Sync ON';
+                startTeacherLivePolling();
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                label.innerText = 'Auto-Sync OFF';
+                clearInterval(state.autoSyncInterval);
+            }
+        }
+
+        async function syncActiveSlideToSheet() {
+            if (!state.sheetsUrl) return;
+            try {
+                await fetch(state.sheetsUrl, {
+                    method: 'POST', mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'updateSlide', pin: state.pin, activeSlide: state.currentSlideIndex })
+                });
+            } catch (e) {}
+        }
+
+        function startSlideTimer() {
+            clearInterval(state.timerInterval);
+            const slide = state.slides[state.currentSlideIndex];
+            const timerBox = document.getElementById('presenter-timer-box');
+
+            if (!slide.timer || slide.timer <= 0) {
+                timerBox.classList.add('hidden');
+                return;
+            }
+
+            timerBox.classList.remove('hidden');
+            state.timeLeft = slide.timer;
+            updateTimerUI();
+
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                updateTimerUI();
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    showToast('⏰ කාලය අවසන්! (Time is up!)');
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const mins = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+            const secs = String(state.timeLeft % 60).padStart(2, '0');
+            document.getElementById('presenter-timer-text').innerText = `${mins}:${secs}`;
+        }
+
+        function toggleSpotlightMode() {
+            state.hideResults = !state.hideResults;
+            const btn = document.getElementById('btn-spotlight');
+            btn.innerHTML = state.hideResults ? '<i class="fa-solid fa-eye text-amber-400"></i> Reveal Results' : '<i class="fa-solid fa-eye-slash"></i> Hide Results';
+            renderPresentationSlide();
+        }
+
+        function renderPresentationSlide() {
+            const slide = state.slides[state.currentSlideIndex];
+            const canvas = document.getElementById('present-canvas');
+            document.getElementById('present-slide-indicator').innerText = `Slide ${state.currentSlideIndex + 1} / ${state.slides.length}`;
+
+            const slideResponses = state.responses.filter(r => Number(r.slideIndex) === state.currentSlideIndex);
+            const uniqueJoined = new Map();
+            state.onlineStudents.forEach(s => uniqueJoined.set(s.realName || s.nickname, s));
+            state.responses.forEach(r => {
+                const key = r.realName || r.nickname;
+                if (!uniqueJoined.has(key)) uniqueJoined.set(key, { realName: r.realName, nickname: r.nickname, avatar: '🎓' });
+            });
+            document.getElementById('online-students-count').innerText = uniqueJoined.size;
+
+            canvas.className = `w-full max-w-5xl slide-canvas rounded-3xl p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden transition-all ${slide.theme !== 'light' ? 'theme-' + slide.theme : 'bg-white text-slate-800'}`;
+
+            let resultsHtml = '';
+            if (state.hideResults && slide.type !== 'content') {
+                resultsHtml = `<div class="mt-6 p-10 rounded-2xl bg-slate-900/10 backdrop-blur border border-current/20 text-center space-y-2">
+                    <i class="fa-solid fa-eye-slash text-4xl opacity-70"></i>
+                    <p class="text-lg font-extrabold">පිළිතුරු සඟවා ඇත (${slideResponses.length} Responses Received)</p>
+                    <p class="text-xs opacity-75">ප්‍රතිඵල පෙන්වීමට ඉහළ "Reveal Results" බොත්තම ඔබන්න</p>
+                </div>`;
+            } else if (slide.type === 'poll' || slide.type === 'quiz') {
+                const counts = {};
+                (slide.options || []).forEach(o => counts[o] = 0);
+                slideResponses.forEach(r => { if (counts[r.answer] !== undefined) counts[r.answer]++; });
+
+                resultsHtml = `<div class="space-y-3 mt-5">` + (slide.options || []).map((opt, i) => {
+                    const count = counts[opt] || 0;
+                    const pct = slideResponses.length > 0 ? Math.round((count / slideResponses.length) * 100) : 0;
+                    const isCorrect = slide.type === 'quiz' && opt === slide.correctAnswer;
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs sm:text-sm font-extrabold">
+                                <span class="flex items-center gap-2">
+                                    ${String.fromCharCode(65+i)}. ${opt}
+                                    ${isCorrect ? '<span class="px-2 py-0.5 bg-emerald-500 text-white text-[10px] rounded-full">✓ Correct</span>' : ''}
+                                </span>
+                                <span>${count} (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-7 rounded-xl overflow-hidden ${slide.theme === 'light' ? 'bg-slate-100' : 'bg-white/20'} p-1">
+                                <div class="h-full rounded-lg ${isCorrect ? 'bg-emerald-500' : 'bg-gradient-to-r from-indigo-500 to-purple-500'} transition-all duration-700" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('') + `</div>`;
+            } else if (slide.type === 'wordcloud') {
+                const freq = {};
+                slideResponses.forEach(r => { const w = r.answer.trim(); if (w) freq[w] = (freq[w] || 0) + 1; });
+                const colors = ['bg-indigo-100 text-indigo-700', 'bg-purple-100 text-purple-700', 'bg-emerald-100 text-emerald-700', 'bg-amber-100 text-amber-700', 'bg-rose-100 text-rose-700', 'bg-sky-100 text-sky-700'];
+                const words = Object.entries(freq);
+                resultsHtml = `<div class="mt-5 p-6 rounded-2xl ${slide.theme === 'light' ? 'bg-slate-50' : 'bg-white/10'} min-h-[180px] flex flex-wrap items-center justify-center gap-3">
+                    ${words.length === 0 ? '<p class="opacity-60 font-bold">සිසුන්ගේ වචන බලාපොරොත්තුවෙන්...</p>' :
+                    words.map(([w, c], idx) => `<span class="word-cloud-tag px-4 py-1.5 rounded-full font-extrabold shadow-sm ${colors[idx % colors.length]}" style="font-size: ${Math.min(1.1 + c * 0.35, 2.6)}rem">${w}</span>`).join('')}
+                </div>`;
+            } else if (slide.type === 'brainstorm') {
+                const cats = slide.options || ['Category 1', 'Category 2'];
+                resultsHtml = `<div class="mt-5 grid grid-cols-${Math.min(cats.length, 3)} gap-4 max-h-[250px] overflow-y-auto custom-scrollbar">` +
+                    cats.map(cat => {
+                        const items = slideResponses.filter(r => r.answer.startsWith(`[${cat}]`));
+                        return `<div class="p-3.5 rounded-2xl ${slide.theme === 'light' ? 'bg-slate-100' : 'bg-white/15'} space-y-2">
+                            <h4 class="font-extrabold text-xs uppercase tracking-wider border-b border-current/20 pb-1.5">${cat} (${items.length})</h4>
+                            <div class="space-y-2">
+                                ${items.map(it => `<div class="p-2.5 rounded-xl bg-white text-slate-800 text-xs font-bold shadow-sm">${it.answer.replace(`[${cat}]`, '').trim()} <span class="block text-[10px] text-indigo-600 mt-0.5">— ${getDisplayIdentity(it)}</span></div>`).join('')}
+                            </div>
+                        </div>`;
+                    }).join('') + `</div>`;
+            } else if (slide.type === 'open') {
+                resultsHtml = `<div class="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[240px] overflow-y-auto custom-scrollbar pr-1">
+                    ${slideResponses.length === 0 ? '<p class="col-span-full text-center opacity-60 py-8 font-bold">සිසුන්ගේ අදහස් මෙහි දිස්වනු ඇත...</p>' :
+                    slideResponses.map(r => `
+                        <div class="p-3.5 rounded-2xl ${slide.theme === 'light' ? 'bg-indigo-50 border border-indigo-100 text-slate-800' : 'bg-white/15 border border-white/20'} shadow-sm">
+                            <p class="text-xs sm:text-sm font-bold">"${r.answer}"</p>
+                            <p class="text-[10px] opacity-75 mt-2 font-extrabold">— ${getDisplayIdentity(r)}</p>
+                        </div>
+                    `).join('')}
+                </div>`;
+            } else if (slide.type === 'drawing') {
+                resultsHtml = `<div class="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[240px] overflow-y-auto custom-scrollbar pr-1">
+                    ${slideResponses.length === 0 ? '<p class="col-span-full text-center opacity-60 py-8 font-bold">සිසුන් අඳින චිත්‍ර මෙහි දිස්වනු ඇත...</p>' :
+                    slideResponses.map(r => `
+                        <div class="bg-white p-2 rounded-2xl shadow text-slate-800 text-center">
+                            <img src="${r.answer}" class="w-full h-28 object-contain rounded-xl bg-slate-50" alt="Drawing">
+                            <p class="text-[11px] font-extrabold mt-1">${getDisplayIdentity(r)}</p>
+                        </div>
+                    `).join('')}
+                </div>`;
+            }
+
+            canvas.innerHTML = `
+                <div class="flex justify-between items-center opacity-75 text-xs font-extrabold uppercase tracking-wider">
+                    <span>${state.title}</span>
+                    <span>JOIN PIN: ${state.pin} • ${slideResponses.length} Answers</span>
+                </div>
+                <div class="my-auto py-2 flex flex-col sm:flex-row items-center gap-6">
+                    <div class="flex-1 w-full">
+                        <h2 class="text-2xl lg:text-4xl font-extrabold leading-tight">${slide.title}</h2>
+                        <p class="text-sm lg:text-base opacity-85 mt-1.5">${slide.body}</p>
+                        ${resultsHtml}
+                    </div>
+                    ${slide.imageUrl && slide.type === 'content' ? `<img src="${slide.imageUrl}" class="w-56 h-56 object-cover rounded-2xl shadow-xl border-2 border-white/30 shrink-0">` : ''}
+                </div>
+                <div class="text-[11px] opacity-60 flex justify-between font-bold">
+                    <span>CuriLearn Cloud Live</span>
+                    <span>Real-Time Google Sheets Sync</span>
+                </div>
+            `;
+        }
+
+        function nextSlide() {
+            if (state.currentSlideIndex < state.slides.length - 1) {
+                state.currentSlideIndex++;
+                renderPresentationSlide();
+                renderSlidesList();
+                startSlideTimer();
+                syncActiveSlideToSheet();
+            }
+        }
+
+        function prevSlide() {
+            if (state.currentSlideIndex > 0) {
+                state.currentSlideIndex--;
+                renderPresentationSlide();
+                renderSlidesList();
+                startSlideTimer();
+                syncActiveSlideToSheet();
+            }
+        }
+
+        function triggerConfetti() {
+            confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+        }
+
+        // Teacher Roster Modal: Shows Real Name + Nickname side by side!
+        function openOnlineStudentsModal() {
+            const modal = document.getElementById('modal-students-list');
+            modal.classList.remove('hidden');
+
+            const studentMap = new Map();
+            state.onlineStudents.forEach(s => {
+                const key = s.realName || s.nickname;
+                studentMap.set(key, { realName: s.realName || 'Unknown', nickname: s.nickname || '—', avatar: s.avatar || '🦊', points: 0 });
+            });
+            state.responses.forEach(r => {
+                const key = r.realName || r.nickname;
+                if (!studentMap.has(key)) {
+                    studentMap.set(key, { realName: r.realName || 'Unknown', nickname: r.nickname || '—', avatar: '🎓', points: 0 });
+                }
+                studentMap.get(key).points += (Number(r.points) || 100);
+            });
+
+            document.getElementById('roster-count').innerText = studentMap.size;
+            const roster = document.getElementById('online-students-roster');
+            if (studentMap.size === 0) {
+                roster.innerHTML = '<p class="text-center text-slate-400 text-xs py-6">තවමත් සිසුන් සම්බන්ධ වී නොමැත. Share Join Link යවන්න.</p>';
+                return;
+            }
+            roster.innerHTML = Array.from(studentMap.values()).map(st => `
+                <div class="p-3.5 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <span class="text-2xl shrink-0">${st.avatar}</span>
+                        <div class="overflow-hidden">
+                            <p class="font-extrabold text-sm text-emerald-400 truncate">${st.realName}</p>
+                            <p class="text-xs text-slate-400 truncate">Nickname: <strong class="text-slate-200">${st.nickname}</strong></p>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 bg-amber-500/20 text-amber-300 rounded-lg font-mono font-extrabold text-xs shrink-0">${st.points} pts</span>
+                </div>
+            `).join('');
+        }
+
+        function pickRandomStudent() {
+            const studentMap = new Map();
+            state.onlineStudents.forEach(s => studentMap.set(s.realName || s.nickname, s));
+            state.responses.forEach(r => {
+                const key = r.realName || r.nickname;
+                if (!studentMap.has(key)) studentMap.set(key, { realName: r.realName, nickname: r.nickname });
+            });
+            const arr = Array.from(studentMap.values());
+            if (arr.length === 0) return showToast('තවමත් සිසුන් සම්බන්ධ වී නොමැත!');
+            const winner = arr[Math.floor(Math.random() * arr.length)];
+            triggerConfetti();
+            showToast(`🎯 තෝරාගත් සිසුවා: ${winner.nickname} (${winner.realName})!`);
+        }
+
+        function toggleLeaderboardModal() {
+            const modal = document.getElementById('modal-leaderboard');
+            modal.classList.remove('hidden');
+            document.getElementById('leaderboard-subtitle').innerText = state.showRealNamesOnStage
+                ? 'Showing Real Names + Nicknames'
+                : 'Showing Public Nicknames (Marks linked to Real Names)';
+
+            const scores = {};
+            state.responses.forEach(r => {
+                const key = r.realName || r.nickname;
+                if (!scores[key]) scores[key] = { realName: r.realName, nickname: r.nickname, pts: 0 };
+                scores[key].pts += (Number(r.points) || 100);
+            });
+            const sorted = Object.values(scores).sort((a, b) => b.pts - a.pts);
+            const list = document.getElementById('leaderboard-list');
+            if (sorted.length === 0) {
+                list.innerHTML = '<p class="text-center text-slate-400 text-xs py-6">No scores recorded yet.</p>';
+                return;
+            }
+            list.innerHTML = sorted.map((st, idx) => `
+                <div class="flex items-center justify-between p-3.5 rounded-2xl ${idx === 0 ? 'bg-gradient-to-r from-amber-500/30 to-yellow-500/20 border border-amber-400/50' : 'bg-slate-800 border border-slate-700'}">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full ${idx === 0 ? 'bg-amber-400 text-slate-900' : 'bg-slate-700 text-white'} font-extrabold text-xs flex items-center justify-center">${idx + 1}</span>
+                        <div>
+                            <p class="font-extrabold text-sm">${state.showRealNamesOnStage && st.realName ? st.realName : st.nickname} ${idx === 0 ? '👑' : ''}</p>
+                            ${state.showRealNamesOnStage ? `<p class="text-[10px] text-slate-400">${st.nickname}</p>` : ''}
+                        </div>
+                    </div>
+                    <span class="font-mono font-extrabold text-amber-400 text-sm">${st.pts} pts</span>
+                </div>
+            `).join('');
+        }
+
+        // ==================== STUDENT ONLINE JOIN & LIVE SYNC ====================
+        let drawingCanvas, drawingCtx, isDrawing = false;
+
+        async function fetchLessonFromSheetsByPin(pin) {
+            if (!state.sheetsUrl) return false;
+            try {
+                const res = await fetch(`${state.sheetsUrl}?action=getLessonByPin&pin=${pin}`);
+                const data = await res.json();
+                if (data.status === 'success' && data.lesson) {
+                    state.title = data.lesson.title;
+                    state.slides = data.lesson.slides;
+                    state.currentSlideIndex = Number(data.lesson.activeSlide || 0);
+                    return true;
+                }
+            } catch (e) { console.error(e); }
+            return false;
+        }
+
+        async function joinClassroom() {
+            const pin = document.getElementById('student-pin-input').value.trim();
+            const realName = document.getElementById('student-realname-input').value.trim();
+            const nickname = document.getElementById('student-nickname-input').value.trim();
+
+            if (!realName) return showToast('කරුණාකර ඔබේ සැබෑ නම (Real Name) ඇතුළත් කරන්න!');
+            if (!nickname) return showToast('කරුණාකර Nickname එකක් ඇතුළත් කරන්න!');
+            if (!pin) return showToast('Class PIN එක ඇතුළත් කරන්න!');
+
+            const btn = document.getElementById('btn-join-classroom');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Connecting to Class...';
+            btn.disabled = true;
+
+            state.pin = pin;
+            if (state.sheetsUrl) {
+                const found = await fetchLessonFromSheetsByPin(pin);
+                if (!found) {
+                    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> පන්තියට ඇතුළු වන්න (Join Live)';
+                    btn.disabled = false;
+                    return showToast('මෙම PIN අංකයට අදාළ පාඩමක් හමු නොවීය! Teacher Save කර ඇත්දැයි බලන්න.');
+                }
+                // Register Real Name + Nickname in Google Sheet
+                try {
+                    await fetch(state.sheetsUrl, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'joinStudent',
+                            pin: state.pin,
+                            realName: realName,
+                            nickname: `${state.studentAvatar} ${nickname}`,
+                            avatar: state.studentAvatar
+                        })
+                    });
+                } catch (e) {}
+            } else if (pin !== state.pin) {
+                btn.disabled = false;
+                return showToast('වැරදි PIN අංකයකි!');
+            }
+
+            state.studentRealName = realName;
+            state.studentNickname = `${state.studentAvatar} ${nickname}`;
+            state.onlineStudents.push({ realName: realName, nickname: state.studentNickname, avatar: state.studentAvatar });
+
+            document.getElementById('student-join-card').classList.add('hidden');
+            document.getElementById('student-active-card').classList.remove('hidden');
+            document.getElementById('student-display-nickname').innerText = nickname;
+            document.getElementById('student-display-realname').innerText = `(${realName})`;
+            document.getElementById('student-avatar').innerText = state.studentAvatar;
+
+            renderStudentSlide();
+            startStudentLivePolling();
+            showToast(`සාදරයෙන් පිළිගනිමු ${realName}! 🎉`);
+        }
+
+        function startStudentLivePolling() {
+            clearInterval(state.studentPollInterval);
+            if (!state.sheetsUrl) return;
+            state.studentPollInterval = setInterval(() => studentSyncSlide(false), 4500);
+        }
+
+        async function studentSyncSlide(manual = false) {
+            if (!state.sheetsUrl) {
+                renderStudentSlide();
+                if (manual) showToast('Slide යාවත්කාලීන විය!');
+                return;
+            }
+            try {
+                const prevIndex = state.currentSlideIndex;
+                const found = await fetchLessonFromSheetsByPin(state.pin);
+                if (found && (prevIndex !== state.currentSlideIndex || manual)) {
+                    renderStudentSlide();
+                    if (manual) showToast('Teacher Slide සමඟ සම්බන්ධ විය!');
+                }
+            } catch (e) {}
+        }
+
+        function renderStudentSlide() {
+            const slide = state.slides[state.currentSlideIndex];
+            if (!slide) return;
+            document.getElementById('student-slide-badge').innerText = `Slide ${state.currentSlideIndex + 1} of ${state.slides.length}`;
+            document.getElementById('student-question-title').innerText = slide.title;
+            document.getElementById('student-question-body').innerText = slide.body;
+            document.getElementById('student-score-badge').innerText = state.studentScore;
+
+            const timerPill = document.getElementById('student-timer-pill');
+            if (slide.timer > 0) {
+                timerPill.classList.remove('hidden');
+                document.getElementById('student-timer-val').innerText = `${slide.timer}s`;
+            } else {
+                timerPill.classList.add('hidden');
+            }
+
+            const inputArea = document.getElementById('student-input-area');
+            const submittedMsg = document.getElementById('student-submitted-msg');
+
+            if (state.studentSubmittedSlides[state.currentSlideIndex]) {
+                inputArea.classList.add('hidden');
+                submittedMsg.classList.remove('hidden');
+                return;
+            }
+
+            inputArea.classList.remove('hidden');
+            submittedMsg.classList.add('hidden');
+            document.getElementById('student-ai-feedback-box').classList.add('hidden');
+
+            if (slide.type === 'content') {
+                inputArea.innerHTML = `<div class="p-6 bg-indigo-50 rounded-2xl text-center space-y-2">
+                    <i class="fa-solid fa-tv text-2xl text-indigo-600"></i>
+                    <p class="text-sm font-extrabold text-slate-700">ගුරුවරයාගේ තිරය දෙස බලන්න</p>
+                    <p class="text-xs text-slate-500">ගුරුවරයා ඊළඟ Slide එකට මාරු වූ විට ඔබේ තිරයද ස්වයංක්‍රීයව මාරු වේ</p>
+                </div>`;
+            } else if (slide.type === 'poll' || slide.type === 'quiz') {
+                inputArea.innerHTML = (slide.options || []).map((opt, idx) => `
+                    <button onclick="submitStudentAnswer('${opt.replace(/'/g, "\'")}')" class="w-full p-3.5 text-left rounded-2xl border-2 border-slate-200 hover:border-indigo-600 hover:bg-indigo-50 font-extrabold text-xs sm:text-sm text-slate-700 transition-all flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs shrink-0">${String.fromCharCode(65+idx)}</span>
+                        <span>${opt}</span>
+                    </button>
+                `).join('');
+            } else if (slide.type === 'wordcloud') {
+                inputArea.innerHTML = `
+                    <input type="text" id="student-word-input" maxlength="25" placeholder="ඔබේ වචනය මෙහි ලියන්න..." class="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:border-indigo-500 outline-none">
+                    <button onclick="submitStudentAnswer(document.getElementById('student-word-input').value)" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-extrabold text-sm shadow-md">Submit Word</button>
+                `;
+            } else if (slide.type === 'brainstorm') {
+                const cats = slide.options || ['Category 1', 'Category 2'];
+                inputArea.innerHTML = `
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Select Category (තීරුව තෝරන්න)</label>
+                        <select id="student-cat-select" class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-xs font-extrabold outline-none">
+                            ${cats.map(c => `<option value="${c}">${c}</option>`).join('')}
+                        </select>
+                    </div>
+                    <input type="text" id="student-brainstorm-input" placeholder="ඔබේ අදහස ලියන්න..." class="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:border-indigo-500 outline-none">
+                    <button onclick="submitBrainstormIdea()" class="w-full py-3.5 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl font-extrabold text-sm shadow-md">Post Idea 💡</button>
+                `;
+            } else if (slide.type === 'open') {
+                inputArea.innerHTML = `
+                    <textarea id="student-open-input" rows="3" placeholder="ඔබේ පිළිතුර මෙහි විස්තරාත්මකව ලියන්න..." class="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm font-medium focus:border-indigo-500 outline-none"></textarea>
+                    <button onclick="submitStudentAnswer(document.getElementById('student-open-input').value)" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-extrabold text-sm shadow-md">Submit Answer ✨</button>
+                `;
+            } else if (slide.type === 'drawing') {
+                inputArea.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex gap-2">
+                                <button onclick="setBrushColor('#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 border"></button>
+                                <button onclick="setBrushColor('#ef4444')" class="w-6 h-6 rounded-full bg-red-500"></button>
+                                <button onclick="setBrushColor('#3b82f6')" class="w-6 h-6 rounded-full bg-blue-500"></button>
+                                <button onclick="setBrushColor('#10b981')" class="w-6 h-6 rounded-full bg-emerald-500"></button>
+                                <button onclick="setBrushColor('#f59e0b')" class="w-6 h-6 rounded-full bg-amber-500"></button>
+                            </div>
+                            <button onclick="clearDrawingBoard()" class="text-xs text-rose-600 font-extrabold hover:underline">Clear</button>
+                        </div>
+                        <canvas id="student-draw-canvas" width="400" height="220" class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl touch-none cursor-crosshair"></canvas>
+                        <button onclick="submitStudentDrawing()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-extrabold text-sm shadow-md">Submit Drawing 🎨</button>
+                    </div>
+                `;
+                initDrawingBoard();
+            }
+        }
+
+        function submitBrainstormIdea() {
+            const cat = document.getElementById('student-cat-select').value;
+            const text = document.getElementById('student-brainstorm-input').value.trim();
+            if (!text) return showToast('කරුණාකර අදහසක් ඇතුළත් කරන්න!');
+            submitStudentAnswer(`[${cat}] ${text}`);
+        }
+
+        function initDrawingBoard() {
+            drawingCanvas = document.getElementById('student-draw-canvas');
+            if (!drawingCanvas) return;
+            drawingCtx = drawingCanvas.getContext('2d');
+            drawingCtx.fillStyle = '#ffffff';
+            drawingCtx.fillRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+            drawingCtx.lineWidth = 4;
+            drawingCtx.lineCap = 'round';
+            drawingCtx.strokeStyle = '#0f172a';
+
+            const getPos = (e) => {
+                const rect = drawingCanvas.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: (cx - rect.left) * (drawingCanvas.width / rect.width), y: (cy - rect.top) * (drawingCanvas.height / rect.height) };
+            };
+            const start = (e) => { isDrawing = true; const p = getPos(e); drawingCtx.beginPath(); drawingCtx.moveTo(p.x, p.y); };
+            const draw = (e) => { if (!isDrawing) return; e.preventDefault(); const p = getPos(e); drawingCtx.lineTo(p.x, p.y); drawingCtx.stroke(); };
+            const end = () => { isDrawing = false; };
+
+            drawingCanvas.addEventListener('mousedown', start);
+            drawingCanvas.addEventListener('mousemove', draw);
+            drawingCanvas.addEventListener('mouseup', end);
+            drawingCanvas.addEventListener('touchstart', start);
+            drawingCanvas.addEventListener('touchmove', draw);
+            drawingCanvas.addEventListener('touchend', end);
+        }
+
+        function setBrushColor(c) { if (drawingCtx) drawingCtx.strokeStyle = c; }
+        function clearDrawingBoard() { if (drawingCtx) { drawingCtx.fillStyle = '#ffffff'; drawingCtx.fillRect(0, 0, drawingCanvas.width, drawingCanvas.height); } }
+
+        function submitStudentDrawing() {
+            const temp = document.createElement('canvas');
+            temp.width = 200; temp.height = 110;
+            temp.getContext('2d').drawImage(drawingCanvas, 0, 0, 200, 110);
+            submitStudentAnswer(temp.toDataURL('image/jpeg', 0.6));
+        }
+
+        async function submitStudentAnswer(answer) {
+            if (!answer || !answer.trim()) return showToast('කරුණාකර පිළිතුරක් ඇතුළත් කරන්න!');
+
+            const slide = state.slides[state.currentSlideIndex];
+            let earnedPoints = 100;
+            if (slide.type === 'quiz') {
+                earnedPoints = (answer.trim() === slide.correctAnswer) ? 200 : 50;
+            }
+
+            state.studentScore += earnedPoints;
+            document.getElementById('student-score-badge').innerText = state.studentScore;
+            document.getElementById('student-points-earned-text').innerText = slide.type === 'quiz'
+                ? (earnedPoints === 200 ? `🎉 නිවැරදි පිළිතුරක්! ${state.studentRealName} හට +200 Points!` : `පිළිතුර යොමු විය (+${earnedPoints} pts). නිවැරදි පිළිතුර: ${slide.correctAnswer}`)
+                : `${state.studentRealName} හට +${earnedPoints} Points එකතු විය!`;
+
+            const payload = {
+                action: 'submitResponse',
+                pin: state.pin,
+                slideIndex: state.currentSlideIndex,
+                realName: state.studentRealName,
+                nickname: state.studentNickname,
+                slideType: slide.type,
+                answer: answer.trim(),
+                points: earnedPoints
+            };
+
+            state.responses.push(payload);
+            state.studentSubmittedSlides[state.currentSlideIndex] = true;
+            renderStudentSlide();
+            if (earnedPoints >= 100) triggerConfetti();
+
+            if (slide.type === 'open') {
+                const fbBox = document.getElementById('student-ai-feedback-box');
+                const fbText = document.getElementById('student-ai-feedback-text');
+                fbBox.classList.remove('hidden');
+                fbText.innerText = `විශිෂ්ටයි ${state.studentRealName}! ඔබේ පිළිතුර සහ ලකුණු Google Sheet හි සුරැකුණි.`;
+            }
+
+            if (state.sheetsUrl) {
+                try {
+                    await fetch(state.sheetsUrl, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (e) {}
+            }
+        }
+
+        function sendLiveReaction(emoji) {
+            const el = document.createElement('div');
+            el.className = 'floating-reaction';
+            el.innerText = emoji;
+            el.style.left = `${20 + Math.random() * 60}%`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 2200);
+        }
+
+        // ==================== TEACHER ANALYTICS & MARKSHEET ====================
+        function renderAnalytics() {
+            document.getElementById('analytics-lesson-title').innerText = state.title;
+            document.getElementById('analytics-pin').innerText = state.pin;
+
+            // Group marks by Real Name
+            const studentTotals = new Map();
+            state.onlineStudents.forEach(s => {
+                const key = s.realName || s.nickname;
+                studentTotals.set(key, { realName: s.realName || 'Unknown', nickname: s.nickname || '—', count: 0, totalPoints: 0 });
+            });
+            state.responses.forEach(r => {
+                const key = r.realName || r.nickname;
+                if (!studentTotals.has(key)) {
+                    studentTotals.set(key, { realName: r.realName || 'Unknown', nickname: r.nickname || '—', count: 0, totalPoints: 0 });
+                }
+                const entry = studentTotals.get(key);
+                entry.count += 1;
+                entry.totalPoints += (Number(r.points) || 100);
+            });
+
+            const sortedStudents = Array.from(studentTotals.values()).sort((a, b) => b.totalPoints - a.totalPoints);
+
+            document.getElementById('stat-students').innerText = sortedStudents.length;
+            document.getElementById('stat-responses').innerText = state.responses.length;
+
+            const quizResponses = state.responses.filter(r => r.slideType === 'quiz');
+            const correctQuizzes = quizResponses.filter(r => Number(r.points) === 200);
+            const acc = quizResponses.length > 0 ? Math.round((correctQuizzes.length / quizResponses.length) * 100) : 100;
+            document.getElementById('stat-accuracy').innerText = `${acc}%`;
+
+            const top = sortedStudents[0];
+            document.getElementById('stat-top-student').innerText = top ? `${top.realName} (${top.totalPoints} pts)` : '—';
+
+            // Populate Student Total Marks Summary Table
+            const summaryBody = document.getElementById('student-marks-summary-body');
+            if (sortedStudents.length === 0) {
+                summaryBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">තවමත් සිසුන්ගේ දත්ත නොමැත.</td></tr>';
+            } else {
+                summaryBody.innerHTML = sortedStudents.map((st, idx) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-extrabold text-slate-500">#${idx + 1}</td>
+                        <td class="py-3 px-4 font-extrabold text-slate-900 text-sm">${st.realName}</td>
+                        <td class="py-3 px-4 font-semibold text-indigo-600">${st.nickname}</td>
+                        <td class="py-3 px-4 font-bold text-slate-600">${st.count} Slides</td>
+                        <td class="py-3 px-4 font-extrabold text-emerald-600 text-sm">${st.totalPoints} pts</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Populate Detailed Submissions Table
+            const tbody = document.getElementById('analytics-table-body');
+            tbody.innerHTML = state.responses.map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-extrabold text-slate-900">${r.realName || '—'}</td>
+                    <td class="py-3 px-4 font-semibold text-indigo-600">${r.nickname || '—'}</td>
+                    <td class="py-3 px-4 text-slate-500 font-bold">Slide ${Number(r.slideIndex) + 1}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded font-bold uppercase text-[10px]">${r.slideType}</span></td>
+                    <td class="py-3 px-4 font-medium text-slate-700 max-w-xs truncate">${r.slideType === 'drawing' ? '🎨 [Drawing Image]' : r.answer}</td>
+                    <td class="py-3 px-4 font-extrabold text-emerald-600">+${r.points || 100}</td>
+                </tr>
+            `).join('');
+        }
+
+        function exportReportCSV() {
+            let csv = 'Real Name,Nickname,Slide Number,Activity Type,Response,Points\n';
+            state.responses.forEach(r => {
+                const cleanAns = r.slideType === 'drawing' ? '[Drawing]' : `"${String(r.answer).replace(/"/g, '""')}"`;
+                csv += `"${r.realName || ''}","${r.nickname || ''}",${Number(r.slideIndex) + 1},"${r.slideType}",${cleanAns},${r.points || 100}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${state.title.replace(/\s+/g, '_')}_Marksheet.csv`;
+            link.click();
+            showToast('Marksheet CSV බාගත විය!');
+        }
+
+        // ==================== GOOGLE SHEETS CLOUD SYNC ====================
+        function openSettingsModal() { document.getElementById('modal-settings').classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function copyAppsScript() {
+            navigator.clipboard.writeText(document.getElementById('apps-script-code').innerText);
+            showToast('Apps Script Code Copied!');
+        }
+
+        function saveSettingsConfig() {
+            state.sheetsUrl = document.getElementById('sheets-url-input').value.trim();
+            state.geminiKey = document.getElementById('settings-gemini-key').value.trim();
+            localStorage.setItem('curilearn_sheets_url', state.sheetsUrl);
+            localStorage.setItem('curilearn_gemini_key', state.geminiKey);
+            updateSyncBadge();
+            closeModal('modal-settings');
+            showToast('Google Sheets සම්බන්ධ විය!');
+            if (state.sheetsUrl) saveLessonToSheets(true);
+        }
+
+        async function saveLessonToSheets(silent = false) {
+            saveLocalState();
+            if (!state.sheetsUrl) {
+                if (!silent) showToast('Saved Locally! Settings හරහා Google Sheets URL එක ඇතුළත් කරන්න.');
+                return;
+            }
+            try {
+                if (!silent) showToast('Saving Lesson to Google Sheets...');
+                await fetch(state.sheetsUrl, {
+                    method: 'POST', mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'saveLesson',
+                        pin: state.pin,
+                        title: state.title,
+                        slides: state.slides,
+                        activeSlide: state.currentSlideIndex
+                    })
+                });
+                if (!silent) showToast('පාඩම සාර්ථකව Google Sheet වෙත Save විය! ✅');
+            } catch (e) { if (!silent) showToast('Save Error!'); }
+        }
+
+        async function openLoadLessonModal() {
+            document.getElementById('modal-load-lesson').classList.remove('hidden');
+            const list = document.getElementById('saved-lessons-list');
+            if (!state.sheetsUrl) {
+                list.innerHTML = '<p class="text-xs text-amber-600 font-bold text-center py-6">Google Sheets URL එක සම්බන්ධ කර නොමැත. Settings හරහා URL එක ඇතුළත් කරන්න.</p>';
+                return;
+            }
+            list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Loading lessons from Google Sheets...</p>';
+            try {
+                const res = await fetch(`${state.sheetsUrl}?action=getLessons`);
+                const data = await res.json();
+                if (data.lessons && data.lessons.length > 0) {
+                    window._loadedLessons = data.lessons.reverse();
+                    list.innerHTML = window._loadedLessons.map((l, idx) => `
+                        <div onclick="applyLoadedLesson(${idx})" class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition-all">
+                            <div>
+                                <p class="font-extrabold text-sm text-slate-800">${l.title}</p>
+                                <p class="text-[11px] text-slate-500">PIN: <strong>${l.pin}</strong> • ${l.slides.length} Slides</p>
+                            </div>
+                            <span class="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold">Load</span>
+                        </div>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No saved lessons found in Google Sheet.</p>';
+                }
+            } catch (e) {
+                list.innerHTML = '<p class="text-xs text-rose-500 text-center py-6">Error fetching lessons. Ensure Apps Script is deployed as Anyone.</p>';
+            }
+        }
+
+        function applyLoadedLesson(idx) {
+            const lesson = window._loadedLessons[idx];
+            state.title = lesson.title;
+            state.pin = lesson.pin;
+            state.slides = lesson.slides;
+            state.responses = [];
+            document.getElementById('lesson-title-input').value = state.title;
+            document.getElementById('display-pin').innerText = state.pin;
+            document.getElementById('present-pin').innerText = state.pin;
+            document.getElementById('student-pin-input').value = state.pin;
+            loadSlideIntoEditor(0);
+            closeModal('modal-load-lesson');
+            showToast(`"${lesson.title}" Loaded!`);
+        }
+
+        async function fetchResponsesFromSheets(manual = false) {
+            if (!state.sheetsUrl) {
+                if (manual) showToast('Google Sheet URL එකක් සම්බන්ධ කර නොමැත.');
+                return;
+            }
+            try {
+                if (manual) showToast('Syncing live responses...');
+                const res = await fetch(`${state.sheetsUrl}?action=getResponses&pin=${state.pin}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    state.responses = data.responses || [];
+                    state.onlineStudents = data.students || [];
+                    renderPresentationSlide();
+                    if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+                        renderAnalytics();
+                    }
+                    if (manual) showToast(`පිළිතුරු ${state.responses.length} ක් යාවත්කාලීන විය!`);
+                }
+            } catch (e) { if (manual) showToast('Sync Error!'); }
+        }
+    </script>
+</body>
+</html>
